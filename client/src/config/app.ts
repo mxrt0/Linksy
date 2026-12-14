@@ -1,3 +1,3 @@
-import { API_URL } from "./api";
+import { SHORT_LINK_LABEL } from "./api";
 
-export const APP_DOMAIN = API_URL;
+export const APP_DOMAIN = SHORT_LINK_LABEL.replace(/\/$/, "");

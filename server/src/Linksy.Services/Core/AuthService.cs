@@ -53,6 +53,7 @@ public class AuthService(UserManager<ApplicationUser> userManager) : IAuthServic
        var user = new ApplicationUser
         {
             UserName = request.Username,
+            DisplayName = request.Username,
             Email = request.Email,
             CreatedAt = DateTime.UtcNow
         };

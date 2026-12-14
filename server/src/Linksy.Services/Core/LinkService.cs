@@ -106,9 +106,9 @@ public class LinkService(ILinkRepository linkRepository,
         return ServiceResult<IEnumerable<LinkDto>>.Ok(linkDtos);
     }
 
-    public async Task<ServiceResult<LinkDto>> ToggleLinkActiveAsync(Guid linkId)
+    public async Task<ServiceResult<LinkDto>> ToggleLinkActiveAsync(Guid linkId, string userId)
     {
-        var link = await linkRepository.ToggleActiveAsync(linkId);
+        var link = await linkRepository.ToggleActiveAsync(linkId, userId);
 
         if (link is null)
         {
@@ -174,9 +174,9 @@ public class LinkService(ILinkRepository linkRepository,
         return ServiceResult<LinkDto>.Ok(MapToDto(link));
     }
 
-    public async Task<ServiceResult> DeleteLinkAsync(Guid linkId)
+    public async Task<ServiceResult> DeleteLinkAsync(Guid linkId, string userId)
     {
-        var success = await linkRepository.DeleteAsync(linkId);
+        var success = await linkRepository.DeleteAsync(linkId, userId);
 
         if (!success)
         {

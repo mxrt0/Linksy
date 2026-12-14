@@ -13,9 +13,9 @@ public class AnalyticsService(
     IClickRepository clickRepository,
     ILinkRepository linkRepository) : IAnalyticsService
 {
-    public async Task<ServiceResult<LinkAnalyticsDto>> GetLinkAnalyticsAsync(Guid linkId, int days = 30)
+    public async Task<ServiceResult<LinkAnalyticsDto>> GetLinkAnalyticsAsync(Guid linkId, string userId, int days = 30)
     {
-        var link = await linkRepository.FirstOrDefaultAsync(l => l.Id == linkId);
+        var link = await linkRepository.FirstOrDefaultAsync(l => l.Id == linkId && l.UserId == userId);
         if (link is null)
         {
             return ServiceResult<LinkAnalyticsDto>.Fail("Link not found.");

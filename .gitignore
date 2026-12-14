@@ -525,3 +525,5 @@ playground-temp
 temp
 TODOs.md
 .eslintcache
+# Built client served by the API
+server/src/Linksy.Api/wwwroot/

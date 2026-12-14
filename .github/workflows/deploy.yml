@@ -1,0 +1,52 @@
+name: Build and deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build client
+        working-directory: client
+        run: |
+          npm ci
+          npx tsc -b
+          npx vite build --outDir "$GITHUB_WORKSPACE/client-dist"
+
+      - name: Publish API
+        run: dotnet publish server/src/Linksy.Api/Linksy.Api.csproj -c Release -o "$GITHUB_WORKSPACE/publish"
+
+      - name: Add client to API
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/publish/wwwroot"
+          cp -r "$GITHUB_WORKSPACE/client-dist/." "$GITHUB_WORKSPACE/publish/wwwroot/"
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: linksy
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish

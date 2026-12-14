@@ -7,10 +7,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Linksy.Api.Controllers;
 
 [Authorize]
+[EnableRateLimiting(RateLimitPolicies.Standard)]
 public class LinksController(ILinkService linkService, IAliasService aliasService) : BaseController
 {
     [HttpGet]
@@ -32,6 +34,7 @@ public class LinksController(ILinkService linkService, IAliasService aliasServic
     }
 
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<ActionResult<LinkDto>> CreateLink(CreateLinkRequest request)
     {
         var userId = GetUserId();
@@ -51,6 +54,7 @@ public class LinksController(ILinkService linkService, IAliasService aliasServic
     }
 
     [HttpPut("{linkId:guid}")]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<ActionResult<LinkDto>> UpdateLink(Guid linkId, UpdateLinkRequest request)
     {
         var userId = GetUserId();
@@ -72,7 +76,13 @@ public class LinksController(ILinkService linkService, IAliasService aliasServic
     [HttpPatch("{linkId}")]
     public async Task<ActionResult<LinkDto>> ToggleLinkActive(Guid linkId)
     {
-        var result = await linkService.ToggleLinkActiveAsync(linkId);
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await linkService.ToggleLinkActiveAsync(linkId, userId);
         if (!result.Success)
         {
             return BadRequest(result);
@@ -83,7 +93,13 @@ public class LinksController(ILinkService linkService, IAliasService aliasServic
     [HttpDelete("{linkId}")]
     public async Task<ActionResult> DeleteLink(Guid linkId)
     {
-        var result = await linkService.DeleteLinkAsync(linkId);
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await linkService.DeleteLinkAsync(linkId, userId);
         if (!result.Success)
         {
             return BadRequest(result);

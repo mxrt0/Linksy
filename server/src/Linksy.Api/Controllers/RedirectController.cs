@@ -8,12 +8,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using UAParser;
 
 namespace Linksy.Api.Controllers;
 
 [AllowAnonymous]
 [Route("r")]
+[EnableRateLimiting(RateLimitPolicies.Standard)]
 public class RedirectController(ILinkService linkService, IConfiguration config) : BaseController
 {
     [HttpGet("{shortCode}")]
@@ -58,6 +60,7 @@ public class RedirectController(ILinkService linkService, IConfiguration config)
 
 
     [HttpPost("{shortCode}/unlock")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<ActionResult> VerifyPassword(string shortCode, [FromBody] UnlockRequest request)
     {
         var result = await linkService.VerifyPasswordAsync(shortCode, request.Password);

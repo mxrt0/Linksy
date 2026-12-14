@@ -2,11 +2,13 @@
 using Linksy.Services.DTOs.Profile;
 using Linksy.Services.Results;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Linksy.Api.Controllers;
 
 [Authorize]
+[EnableRateLimiting(RateLimitPolicies.Standard)]
 public class AccountController(IAccountService accountService) : BaseController
 {
     [HttpGet("profile")]
@@ -52,6 +54,7 @@ public class AccountController(IAccountService accountService) : BaseController
     }
 
     [HttpPut("password")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         if (!ModelState.IsValid)

@@ -1,15 +1,25 @@
 ﻿using Linksy.Services.Core.Contracts;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Linksy.Api.Controllers;
 
+[Authorize]
+[EnableRateLimiting(RateLimitPolicies.Standard)]
 public class AnalyticsController(IAnalyticsService analyticsService) : BaseController
 {
     [HttpGet("{linkId:guid}")]
     public async Task<ActionResult> GetLinkAnalytics(Guid linkId, [FromQuery] int days = 30)
     {
-        var result = await analyticsService.GetLinkAnalyticsAsync(linkId, days);  
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await analyticsService.GetLinkAnalyticsAsync(linkId, userId, days);  
 
         if (!result.Success)
         {

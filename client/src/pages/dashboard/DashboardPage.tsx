@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StatCard } from "../../components/StatCard";
 import { useLinks } from "../../hooks/links/useLinks";
 import { useDebounce } from "../../hooks/dashboard/useDebounce";
-import { API_URL, LOCAL_API_URL } from "../../config/api";
+import { SHORT_LINK_LABEL, shortLinkUrl } from "../../config/api";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { useToast } from "../../hooks/toast/useToast";
 import type { Link } from "../../types/link/Link";
@@ -89,7 +89,7 @@ export function DashboardPage() {
   const handleCopy = (shortCode: string) => {
     setCopiedCode(shortCode);
        
-    navigator.clipboard.writeText(`${API_URL}/r/${shortCode}`);
+    navigator.clipboard.writeText(shortLinkUrl(shortCode));
     showToast("Copied to clipboard", "success");
     
     setOpenMenu(null);
@@ -291,7 +291,7 @@ export function DashboardPage() {
                 </div>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <p className="text-gray-400 cursor-default dark:text-white/25 text-[11px] truncate">
-                      lnky.io/{link.shortCode}
+                      {SHORT_LINK_LABEL}{link.shortCode}
                     </p>                    
                 </div>
                 </div>
@@ -300,7 +300,7 @@ export function DashboardPage() {
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-indigo-600 dark:text-indigo-400 text-[12px] font-mono truncate">
-                      lnky.io/{link.shortCode}
+                      {SHORT_LINK_LABEL}{link.shortCode}
                     </span>
                   </div>
                   <button
@@ -414,7 +414,7 @@ export function DashboardPage() {
                         disabled={isExpired ? isExpired : false}
                         onClick={() => {
                           setOpenMenu(null);
-                          window.open(`${API_URL}/r/${link.shortCode}`, "_blank");
+                          window.open(shortLinkUrl(link.shortCode), "_blank");
                         }}
                         className={`w-full text-left px-3 py-2.5 text-sm transition ${
                           isExpired
@@ -452,7 +452,7 @@ export function DashboardPage() {
 
                           setQrLink({
                             shortCode: link.shortCode,
-                            url: `${LOCAL_API_URL}/r/${link.shortCode}?source=qr`
+                            url: `${shortLinkUrl(link.shortCode)}?source=qr`
                           });
                         }}
                         className={`w-full text-left px-3 py-2.5 text-sm transition ${
@@ -501,7 +501,7 @@ export function DashboardPage() {
       <ConfirmModal
         open={!!deleteTarget}
         title="Delete this link?"
-        description={`lnky.io/${deleteTarget?.shortCode} -> ${deleteTarget?.originalUrl}`}
+        description={`${SHORT_LINK_LABEL}${deleteTarget?.shortCode} -> ${deleteTarget?.originalUrl}`}
         confirmText="Delete"
         danger
         loading={deleting}

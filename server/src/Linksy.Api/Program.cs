@@ -1,4 +1,6 @@
+using Linksy.Api;
 using Linksy.Api.Converters;
+using System.Threading.RateLimiting;
 using Linksy.Data;
 using Linksy.Data.Models;
 using Linksy.Data.Repositories;
@@ -7,6 +9,7 @@ using Linksy.Services.Core;
 using Linksy.Services.Core.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -18,7 +21,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"),
-        x => x.MigrationsAssembly("Linksy.Data")));
+        x =>
+        {
+            x.MigrationsAssembly("Linksy.Data");
+            x.EnableRetryOnFailure(
+                maxRetryCount: 8,
+                maxRetryDelay: TimeSpan.FromSeconds(15),
+                errorNumbersToAdd: null);
+        }));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -51,18 +61,27 @@ builder.Services.AddScoped<ILinkService, LinkService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 
-var allowedOrigin = builder.Configuration["Cors:AllowedOrigin"] 
-    ?? throw new InvalidOperationException("CORS allowed origin is not configured.");
+var allowedOrigin = builder.Configuration["Cors:AllowedOrigin"];
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("vite@client", policy =>
     {
-        policy.WithOrigins(allowedOrigin)
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+        if (!string.IsNullOrWhiteSpace(allowedOrigin))
+        {
+            policy.WithOrigins(allowedOrigin)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
+        }
     });
+});
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
 });
 
 builder.Services.AddAuthentication(options =>
@@ -107,6 +126,35 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        const string message = "Too many requests. Please wait a minute and try again.";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { success = false, error = message, errors = new[] { message } },
+            cancellationToken);
+    };
+
+    static string ClientKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    void AddPerClientPolicy(string name, int permitLimit) =>
+        options.AddPolicy(name, context =>
+            RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    AddPerClientPolicy(RateLimitPolicies.Auth, 10);
+    AddPerClientPolicy(RateLimitPolicies.Write, 30);
+    AddPerClientPolicy(RateLimitPolicies.Standard, 120);
+});
+
 builder.Services
     .AddControllers()
     .AddJsonOptions(options =>
@@ -118,12 +166,25 @@ builder.Services
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+}
+
+app.UseForwardedHeaders();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseCors("vite@client");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseRateLimiter();
+
 app.MapControllers();
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

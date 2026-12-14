@@ -1,6 +1,7 @@
 ﻿using Linksy.Services.Core.Contracts;
 using Linksy.Services.DTOs.Auth;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -9,6 +10,7 @@ using System.Text;
 
 namespace Linksy.Api.Controllers;
 
+[EnableRateLimiting(RateLimitPolicies.Standard)]
 public class AuthController(
     IConfiguration config,
     IAuthService authService,
@@ -25,6 +27,7 @@ public class AuthController(
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<ActionResult> Login([FromBody] LoginRequest request)
     {
         var result = await authService.LoginAsync(request);
@@ -49,6 +52,7 @@ public class AuthController(
     }
 
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<ActionResult> Register([FromBody] RegisterRequest request)
     {
         var result = await authService.RegisterAsync(request);

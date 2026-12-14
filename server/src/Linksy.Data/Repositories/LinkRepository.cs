@@ -27,9 +27,9 @@ public class LinkRepository(ApplicationDbContext context) : ILinkRepository
         await context.SaveChangesAsync();
     }
 
-    public async Task<bool> DeleteAsync(Guid linkId)
+    public async Task<bool> DeleteAsync(Guid linkId, string userId)
     {
-        var link = await FirstOrDefaultAsync(l => l.Id == linkId);
+        var link = await FirstOrDefaultAsync(l => l.Id == linkId && l.UserId == userId);
 
         if (link == null)
         {
@@ -54,9 +54,9 @@ public class LinkRepository(ApplicationDbContext context) : ILinkRepository
         return await FirstOrDefaultAsync(l => l.ShortCode == shortCode);
     }
 
-    public async Task<Link?> ToggleActiveAsync(Guid linkId)
+    public async Task<Link?> ToggleActiveAsync(Guid linkId, string userId)
     {
-        var link = await FirstOrDefaultAsync(x => x.Id == linkId);
+        var link = await FirstOrDefaultAsync(x => x.Id == linkId && x.UserId == userId);
 
         if (link == null) 
             return null;

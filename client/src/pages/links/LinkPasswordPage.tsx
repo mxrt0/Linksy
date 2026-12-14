@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useState } from "react";
 import { linkService } from "../../services/linkService";
-import { API_URL } from "../../config/api";
+import { shortLinkUrl } from "../../config/api";
 
 export function LinkPasswordPage() {
   const { code } = useParams();
@@ -21,7 +21,7 @@ export function LinkPasswordPage() {
         setError(res.error);
     }
     else {
-      window.location.href = `${API_URL}/r/${code}`;
+      window.location.href = shortLinkUrl(code!);
     }
 
     setLoading(false);
