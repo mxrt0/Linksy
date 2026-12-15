@@ -1,4 +1,5 @@
 import { Lock, Copy, MoreHorizontal, Search, BarChart3 } from "lucide-react";
+import { SHORT_LINK_LABEL } from "../../config/api";
 
 const links = [
   {
@@ -120,10 +121,10 @@ export function DashboardPreview() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">lnky.io/{link.short}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{SHORT_LINK_LABEL}{link.short}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-indigo-600 dark:text-indigo-300">lnky.io/{link.short}</span>
+                  <span className="font-mono text-indigo-600 dark:text-indigo-300">{SHORT_LINK_LABEL}{link.short}</span>
                   <Copy size={14} className="text-slate-400" />
                 </div>
                 <span>{link.clicks}</span>

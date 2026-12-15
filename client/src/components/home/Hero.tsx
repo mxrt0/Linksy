@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { SHORT_LINK_LABEL } from "../../config/api";
 import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 
 export function Hero() {
@@ -43,7 +44,7 @@ export function Hero() {
             </div>
             <div className="rounded-3xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
               <p className="text-[11px] uppercase tracking-[0.3em] text-slate-400">Analytics built in</p>
-              <p className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">Track clicks, locations, and devices instantly.</p>
+              <p className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">Track clicks, sources, and devices instantly.</p>
             </div>
           </div>
         </div>
@@ -84,7 +85,7 @@ export function Hero() {
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-white/10 dark:text-white/80">Published</span>
               </div>
               <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="font-medium text-slate-900 dark:text-white">lnky.io/demo</span>
+                <span className="font-medium text-slate-900 dark:text-white">{SHORT_LINK_LABEL}demo</span>
                 <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold dark:bg-white/10">
                   <ShieldCheck size={14} /> Secure
                 </div>
