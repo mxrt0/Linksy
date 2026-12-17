@@ -202,6 +202,7 @@ Rate limits, per client address: 10 requests a minute for sign-in, registration,
 | `Identity:*` | Password and lockout rules |
 | `Cors:AllowedOrigin` | Client origin when it is hosted separately from the API. Leave empty when the API serves the client |
 | `Database:ApplyMigrationsOnStartup` | `true` by default |
+| `Database:ConnectTimeoutSeconds` | Seconds to wait for each database connection attempt, 30 by default. Failed attempts are retried up to four times, which covers a paused serverless database waking up |
 | `VITE_API_URL` (client) | API address. Leave empty to use the same origin |
 
 Environment variables override `appsettings.json`; use double underscores for nesting, for example `ConnectionStrings__DefaultConnection`.

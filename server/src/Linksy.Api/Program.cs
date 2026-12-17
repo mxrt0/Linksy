@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Reflection.Metadata.Ecma335;
@@ -18,16 +19,27 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectTimeoutSeconds = builder.Configuration.GetValue("Database:ConnectTimeoutSeconds", 30);
+
+if (!string.IsNullOrWhiteSpace(connectionString))
+{
+    connectionString = new SqlConnectionStringBuilder(connectionString)
+    {
+        ConnectTimeout = connectTimeoutSeconds
+    }.ConnectionString;
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
+        connectionString,
         x =>
         {
             x.MigrationsAssembly("Linksy.Data");
             x.EnableRetryOnFailure(
-                maxRetryCount: 8,
-                maxRetryDelay: TimeSpan.FromSeconds(15),
-                errorNumbersToAdd: null);
+                maxRetryCount: 4,
+                maxRetryDelay: TimeSpan.FromSeconds(10),
+                errorNumbersToAdd: new[] { 258, -2, 4060 });
         }));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
