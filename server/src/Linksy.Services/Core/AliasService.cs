@@ -126,8 +126,8 @@ public class AliasService(ILinkRepository repo) : IAliasService
             char.IsLetterOrDigit(c) || c == '-');
     }
 
-    private string Normalize(string input)
-        => input.Trim().ToLower().Replace(" ", "-");
+    private static string Normalize(string input)
+        => AliasGenerator.Normalize(input);
 
     public string GeneratePreviewAlias()
         => AliasGenerator.GenerateRandom();

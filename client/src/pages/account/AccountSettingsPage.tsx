@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/auth/useAuth";
 import { useToast } from "../../hooks/toast/useToast";
 import { accountService } from "../../services/accountService";
 import type { ChangePasswordRequest, UpdateProfileRequest } from "../../types/auth/ProfileSettings";
+import { parseFieldError } from "../../utils/fieldError";
 
 const ANALYTICS_OPTIONS = [
   { value: 0, label: "Last 7 days" },
@@ -108,19 +109,14 @@ export function AccountSettingsPage() {
 
       if (Array.isArray(apiErrors)) {
         apiErrors.forEach((errStr) => {
-          if (typeof errStr === "string" && errStr.includes(":")) {
-            const [field, message] = errStr.split(":", 2);
-            const fieldLower = field.toLowerCase().trim();
-            if (fieldLower === "displayname") {
-              // Only set display name error, don't add to general errors
-              setDisplayNameError(message.trim());
-            } else {
-              // All other errors go to general errors
-              generalErrors.push(message.trim());
-            }
-          } else if (errStr) {
-            // Non-field-specific errors
-            generalErrors.push(errStr);
+          if (typeof errStr !== "string" || !errStr) return;
+
+          const { field, message } = parseFieldError(errStr);
+
+          if (field === "displayname") {
+            setDisplayNameError(message);
+          } else {
+            generalErrors.push(message);
           }
         });
       } else if (eObj?.message) {
@@ -162,22 +158,16 @@ export function AccountSettingsPage() {
 
       if (Array.isArray(apiErrors)) {
         apiErrors.forEach((errStr) => {
-          if (typeof errStr === "string" && errStr.includes(":")) {
-            const [field, message] = errStr.split(":", 2);
-            const fieldLower = field.toLowerCase().trim();
-            if (fieldLower === "currentpassword") {
-              // Only set current password error, don't add to general errors
-              setCurrentPasswordError(message.trim());
-            } else if (fieldLower === "newpassword") {
-              // Only set new password error, don't add to general errors
-              setNewPasswordError(message.trim());
-            } else {
-              // All other errors go to general errors
-              generalErrors.push(message.trim());
-            }
-          } else if (errStr) {
-            // Non-field-specific errors
-            generalErrors.push(errStr);
+          if (typeof errStr !== "string" || !errStr) return;
+
+          const { field, message } = parseFieldError(errStr);
+
+          if (field === "currentpassword") {
+            setCurrentPasswordError(message);
+          } else if (field === "newpassword") {
+            setNewPasswordError(message);
+          } else {
+            generalErrors.push(message);
           }
         });
       } else if (eObj?.message) {

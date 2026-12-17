@@ -22,6 +22,9 @@ public static class AliasGenerator
 
         return sb.ToString();
     }
+    public static string Normalize(string input)
+        => input.Trim().ToLower().Replace(" ", "-");
+
     public static List<string> GenerateDeterministic(string baseAlias)
     {
         return new List<string>

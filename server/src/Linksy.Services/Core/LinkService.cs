@@ -39,7 +39,7 @@ public class LinkService(ILinkRepository linkRepository,
 
         if (!string.IsNullOrWhiteSpace(request.ShortCode))
         {
-            var normalized = request.ShortCode.Trim();
+            var normalized = AliasGenerator.Normalize(request.ShortCode);
 
             var check = await aliasService.CheckAsync(normalized);
 
@@ -131,7 +131,7 @@ public class LinkService(ILinkRepository linkRepository,
             return ServiceResult<LinkDto>.Fail("Link not found.");
         }
 
-        var requestedShortCode = request.ShortCode.Trim();
+        var requestedShortCode = AliasGenerator.Normalize(request.ShortCode);
 
         if (!string.Equals(link.ShortCode, requestedShortCode, StringComparison.OrdinalIgnoreCase))
         {
