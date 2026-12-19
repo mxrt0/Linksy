@@ -101,7 +101,11 @@ public class LinkService(ILinkRepository linkRepository,
             .Where(link => link.UserId == userId)
             .ToListAsync();
 
-        var linkDtos = links.Select(MapToDto);
+        var clickCounts = await clickRepository.GetClickCountsAsync(links.Select(link => link.Id));
+
+        var linkDtos = links
+            .Select(link => MapToDto(link, clickCounts.GetValueOrDefault(link.Id)))
+            .ToList();
 
         return ServiceResult<IEnumerable<LinkDto>>.Ok(linkDtos);
     }
@@ -215,7 +219,8 @@ public class LinkService(ILinkRepository linkRepository,
             UserAgent = data.UserAgent,
             DeviceType = data.DeviceType,
             Browser = data.Browser,
-            OperatingSystem = data.OperatingSystem
+            OperatingSystem = data.OperatingSystem,
+            VisitorId = data.VisitorId
         };
 
         await clickRepository.AddAsync(click);
@@ -223,6 +228,11 @@ public class LinkService(ILinkRepository linkRepository,
     }
 
     private LinkDto MapToDto(Link link)
+    {
+        return MapToDto(link, clickRepository.GetLinkClickCount(link.Id));
+    }
+
+    private static LinkDto MapToDto(Link link, int clicks)
     {
         return new LinkDto
         {
@@ -233,7 +243,7 @@ public class LinkService(ILinkRepository linkRepository,
             CreatedAt = link.CreatedAt,
             ExpiresAt = link.ExpiresAt,
             IsActive = link.IsActive,
-            Clicks = clickRepository.GetLinkClickCount(link.Id),
+            Clicks = clicks,
             IsPasswordProtected = !string.IsNullOrWhiteSpace(link.PasswordHash)
         };
     }

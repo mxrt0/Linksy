@@ -21,4 +21,5 @@ public class Click
     public string? DeviceType { get; set; }
     public string? Browser { get; set; }
     public string? OperatingSystem { get; set; }
+    public string? VisitorId { get; set; }
 }

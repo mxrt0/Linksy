@@ -26,10 +26,11 @@ The screenshots are taken from a local instance with sample data.
 - **Accounts:** registration and sign-in with ASP.NET Core Identity. The session is a JWT in an `HttpOnly`, `Secure` cookie, so scripts in the page can never read it.
 - **Short links:** random 7-character codes from a cryptographic generator, or your own alias with live availability checks and suggestions when it is taken. Aliases are normalised (`My Page` becomes `my-page`) and a few words (`api`, `admin`, ...) are reserved.
 - **Expiry and password protection:** links can expire after 1, 7 or 30 days and can require a password. A visitor who enters the right password is remembered on that device for 12 hours; the owner is never asked.
-- **Management:** edit the destination or alias, enable or disable, delete, search, and copy a link or its QR code from the dashboard.
-- **Analytics:** clicks per day, traffic sources (Google, X, Discord, QR code, direct, other) and device type (desktop or mobile) per link, over 7, 30 or 90 days. Scans of the QR code are counted as their own source.
+- **Management:** edit the destination or alias, enable or disable, delete, and copy a link or its QR code from the dashboard. Search, filter by status (active, inactive, expired, password protected) and sort by newest, most clicks or alias.
+- **Analytics:** per link, over 7, 30, 90 or 365 days: clicks per day, unique visitors, traffic sources (Google, X, Discord, QR code, direct, other), the top referring websites, device type, browser and operating system. Scans of the QR code are counted as their own source. Any period can be exported as CSV.
 - **Account settings:** display name, default analytics range, password change.
-- **Safe by default:** every change to a link and every analytics request is scoped to its owner, passwords are hashed, and sign-in, registration, link creation and unlocking are rate limited per client address.
+- **Safe by default:** every change to a link and every analytics request is scoped to its owner, passwords are hashed, sign-in gives the same error for an unknown email and a wrong password, and sign-in, registration, link creation and unlocking are rate limited per client address.
+- **Privacy-minded analytics:** see [Privacy](#privacy).
 
 ## Tech stack
 
@@ -57,7 +58,7 @@ flowchart LR
 - **`Linksy.Api`** only translates HTTP to service calls: routing, authentication, status codes, rate limiting. In production it also serves the built React app, so the browser talks to a single origin.
 - **`Linksy.Services`** holds the rules (alias validation, expiry, password checks, ownership, analytics) and returns `ServiceResult` objects instead of throwing for expected failures.
 - **`Linksy.Data`** owns the entities, migrations and repositories. Ownership is enforced inside the repository queries (`WHERE Id = @id AND UserId = @user`), so a forgotten check higher up cannot expose another user's link.
-- **`Linksy.Common`** has the small shared pieces: enums, constants and the alias generator.
+- **`Linksy.Common`** has the small shared pieces: enums, constants, the alias generator, IP anonymisation and the CSV writer.
 
 ```
 .
@@ -143,9 +144,10 @@ What is covered:
 | Area | How | Examples |
 | --- | --- | --- |
 | Business rules | NUnit and Moq against the service layer | alias validation, expiry mapping, password hashing and checks, collision retry, ownership on update |
-| Data layer | EF Core on in-memory SQLite | unique short codes, owner-only toggle and delete, cascading deletes, UTC date handling |
-| HTTP API | `WebApplicationFactory` running the real pipeline | registration and sign-in cookies, ownership across two users, redirects, password gate, expiry, analytics breakdowns, rate limiting returning `429` |
-| Client | Vitest | API client defaults, auth error handling, short-link URL building, form error parsing |
+| Privacy and export | NUnit | IP anonymisation for IPv4, IPv6 and mapped addresses, keyed visitor ids, CSV quoting and formula neutralising |
+| Data layer | EF Core on in-memory SQLite | unique short codes, owner-only toggle and delete, cascading deletes, batched click counts, UTC date handling |
+| HTTP API | `WebApplicationFactory` running the real pipeline | registration and sign-in cookies, ownership across two users, redirects, password gate, expiry, analytics breakdowns, unique visitors, CSV export, only anonymised addresses stored, health check, rate limiting returning `429` |
+| Client | Vitest | API client defaults, auth error handling, short-link URL building, form error parsing, dashboard filtering and sorting, CSV download |
 
 The integration tests give every test client its own forwarded address so the per-client rate limits do not leak between tests. They run on SQLite for speed and isolation, so behaviour that differs from SQL Server, such as case-insensitive collation, is not exercised.
 
@@ -168,11 +170,13 @@ All `/api` routes except registration and sign-in need the session cookie. JSON 
 | `DELETE` | `/api/links/{id}` | Delete a link and its clicks |
 | `GET` | `/api/links/alias/check?alias=` | Availability and suggestions |
 | `GET` | `/api/links/alias/preview` | A free random code |
-| `GET` | `/api/analytics/{id}?days=30` | Clicks by day, source and device |
+| `GET` | `/api/analytics/{id}?days=30` | Clicks by day, unique visitors, sources, top sites, device, browser and OS |
+| `GET` | `/api/analytics/{id}/export?days=30` | The period's clicks as CSV: time, source, referring host, device, browser, OS |
 | `GET` `PUT` | `/api/account/profile` | Read or update the profile |
 | `PUT` | `/api/account/password` | Change password |
 | `GET` | `/r/{code}` | Redirect to the destination and record the click |
 | `POST` | `/r/{code}/unlock` | Submit the password for a protected link |
+| `GET` | `/api/health` | `Healthy` (200) or `Unhealthy` (503) after a database check. Also useful as a warm-up ping |
 
 Creating a link:
 
@@ -202,10 +206,22 @@ Rate limits, per client address: 10 requests a minute for sign-in, registration,
 | `Identity:*` | Password and lockout rules |
 | `Cors:AllowedOrigin` | Client origin when it is hosted separately from the API. Leave empty when the API serves the client |
 | `Database:ApplyMigrationsOnStartup` | `true` by default |
+| `Analytics:VisitorHashKey` | Optional key for visitor ids. When empty, a key is derived from `Jwt:Key` |
 | `Database:ConnectTimeoutSeconds` | Seconds to wait for each database connection attempt, 30 by default. Failed attempts are retried up to four times, which covers a paused serverless database waking up |
 | `VITE_API_URL` (client) | API address. Leave empty to use the same origin |
 
 Environment variables override `appsettings.json`; use double underscores for nesting, for example `ConnectionStrings__DefaultConnection`.
+
+## Privacy
+
+Linksy records what a link owner needs to read their traffic and as little as possible about the visitor:
+
+- **Addresses are anonymised before they are stored.** IPv4 keeps only the first three parts (`203.0.113.57` is stored as `203.0.113.0`) and IPv6 the first 48 bits. The full address never reaches the database.
+- **Unique visitors come from a keyed hash.** Each click stores an HMAC-SHA256 of the full address and browser string, cut to 32 hex characters. It tells repeat visits apart without being reversible to an address, and it changes if the key changes.
+- **Exports leave addresses and visitor ids out.**
+- Clicks recorded before this was added were anonymised by a migration. Their visitor ids use an unkeyed hash, as the key was not available to SQL.
+
+Analytics contain no location data.
 
 ## Deployment
 
@@ -225,9 +241,9 @@ The API applies migrations when it starts and honours `X-Forwarded-*` headers, s
 This is an early version. Things I know it does not do yet:
 
 - No email verification or password reset.
-- Clicks are written synchronously during the redirect, and the dashboard counts clicks one link at a time. Fine for a demo, not for heavy traffic.
-- Analytics have no geographic data. Client IP addresses are stored with each click and would need anonymising and a privacy notice before a public launch.
-- Sign-in errors distinguish an unknown email from a wrong password, which reveals whether an account exists.
+- Clicks are written synchronously during the redirect. Fine for a demo, not for heavy traffic.
+- Analytics have no geographic data, and a public launch would still need a privacy notice.
+- Unique visitors are an estimate: two people behind one address with the same browser count once, and one person on two networks counts twice.
 - There are no UI component or browser end-to-end tests.
 - The free tiers mean cold starts and an auto-pausing database.
 

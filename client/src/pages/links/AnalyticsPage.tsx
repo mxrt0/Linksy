@@ -13,7 +13,10 @@ import {
 } from "recharts";
 import type { AnalyticsRange } from "../../types/link/Range";
 import { useParams } from "react-router-dom";
-import { TrafficSource } from "../../types/link/TrafficSource";
+import { BreakdownList } from "../../components/analytics/BreakdownList";
+import { DeviceIcon, SiteIcon, SourceIcon } from "../../components/analytics/BreakdownIcons";
+import { analyticsService } from "../../services/analyticsService";
+import { useToast } from "../../hooks/toast/useToast";
 
 export function AnalyticsPage() {
   const { links } = useLinks();
@@ -23,6 +26,8 @@ export function AnalyticsPage() {
 
   const [range, setRange] = useState<AnalyticsRange>(30);
   const { data, loading } = useAnalytics(selectedId, range);
+  const { showToast } = useToast();
+  const [exporting, setExporting] = useState(false);
 
   const selectedLink = useMemo(() => {
     return links.find((l) => l.id === selectedId) ?? null;
@@ -48,6 +53,23 @@ export function AnalyticsPage() {
     return [...data.clicksByDay].sort((a, b) => b.count - a.count)[0];
   }, [data]);
 
+  const handleExport = async () => {
+    if (!selectedLink) return;
+
+    setExporting(true);
+
+    try {
+      const ok = await analyticsService.exportCsv(selectedLink.id, selectedLink.shortCode, range);
+      if (!ok) {
+        showToast("Could not export clicks", "error");
+      }
+    } catch {
+      showToast("Could not export clicks", "error");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   useEffect(() => {
     if (!code || !links.length) return;
 
@@ -59,10 +81,12 @@ export function AnalyticsPage() {
   }, [code, links]);
 
   useEffect(() => {
-    if (!selectedId && links.length > 0) {
+    const pendingMatch = code && links.some((l) => l.shortCode === code);
+
+    if (!selectedId && !pendingMatch && links.length > 0) {
       setSelectedId(links[0].id);
     }
-  }, [links, selectedId]);
+  }, [code, links, selectedId]);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0f]">
@@ -103,7 +127,7 @@ export function AnalyticsPage() {
           <StatCard
             label="Average daily clicks"
             value={avgDailyClicks}
-            subValue={`${range != 365 ? `${range}-day window` : 'All-time'}`}
+            subValue={range === 365 ? "Last 12 months" : `${range}-day window`}
           />
 
         </div>
@@ -150,7 +174,7 @@ export function AnalyticsPage() {
                 <div>Loading analytics...</div>
             ) : (
               <>
-                <div className="flex items-center justify-between mb-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                   <div>
                     <p className="text-xs uppercase tracking-widest text-gray-400 dark:text-white/30">
                       Click activity
@@ -159,7 +183,32 @@ export function AnalyticsPage() {
                     <p className="text-2xl font-semibold text-gray-900 dark:text-white">
                       {data?.totalClicks ?? 0}
                     </p>
+
+                    <p className="text-xs text-gray-400 dark:text-white/40">
+                      {(data?.uniqueVisitors ?? 0).toLocaleString()} unique {data?.uniqueVisitors === 1 ? "visitor" : "visitors"}
+                    </p>
                   </div>
+
+                  <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    disabled={exporting || !data?.totalClicks}
+                    title={data?.totalClicks ? "Download this period's clicks as CSV" : "No clicks to export"}
+                    className="
+                      flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer
+                      bg-white dark:bg-white/5
+                      border border-gray-200 dark:border-white/10
+                      text-gray-600 dark:text-white/60
+                      hover:text-gray-900 dark:hover:text-white hover:border-gray-300 dark:hover:border-white/20
+                      disabled:opacity-40 disabled:cursor-not-allowed
+                    "
+                  >
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 2.5v7.5M4.5 6.5 8 10l3.5-3.5M3 13h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {exporting ? "Exporting..." : "Export CSV"}
+                  </button>
 
                   <div className="
                     flex items-center gap-1 p-1 rounded-xl
@@ -179,9 +228,10 @@ export function AnalyticsPage() {
                           }
                         `}
                       >
-                        {d === 365 ? "All" : `${d}D`}
+                        {d === 365 ? "1Y" : `${d}D`}
                       </button>
                     ))}
+                </div>
                 </div>
 
               </div>             
@@ -255,265 +305,65 @@ export function AnalyticsPage() {
                   </ResponsiveContainer>
                 </div>               
               }
-                    <div className="mt-7">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs uppercase tracking-widest text-gray-400 dark:text-white/30">
-          Traffic sources
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        {data?.referrers.map((r) => {
-          const percentage = Math.round(
-            (r.count / (data.totalClicks || 1)) * 100
-          );
-
-          const source = r.source;
-
-          return (
-            <div
-              key={r.source}
-              className="
-                p-3 rounded-xl
-                bg-gray-50 dark:bg-white/3
-                border border-gray-100 dark:border-white/5
-              "
-            >
-              <div className="flex items-center justify-between mb-2">
-
-                {/* LEFT */}
-                <div className="flex items-center gap-2 min-w-0">
-
-                  {/* ICON */}
-                  <div className="
-                    w-7 h-7 rounded-lg
-                    flex items-center justify-center
-                    bg-white dark:bg-white/5
-                    border border-gray-200 dark:border-white/10
-                    text-gray-500 dark:text-white/50
-                    shrink-0
-                  ">
-
-                    {/* GOOGLE */}
-                    {source === TrafficSource.Google && <img
-                      src="/google-icon.png"
-                      alt="Google"
-                      className="w-3.5 h-3.5 opacity-80"
-                    />}
-
-                    {/* TWITTER/X */}
-                    {source === TrafficSource.TwitterX && <img
-                      src="/twitter-icon.png"
-                      alt="Twitter/X"
-                      className="w-3.5 h-3.5 opacity-80"
-                    />}
-
-                    {/* DISCORD */}
-                    {source === TrafficSource.Discord && <img
-                      src="/discord-icon.png"
-                      alt="Discord"
-                      className="w-3.5 h-3.5 opacity-80"
-                    />}
-
-                    {source === TrafficSource.QR && <img
-                      src="/qr-code.png"
-                      alt="QR"
-                      className="w-3.5 h-3.5 opacity-80"
-                    />}
-
-                    {/* DIRECT */}
-                    {source === TrafficSource.Direct && (
-                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                        <path
-                          d="M4 12L12 4M7 4h5v5"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
-
-                    {source === TrafficSource.Other 
-                     && (
-                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                        <circle
-                          cx="8"
-                          cy="8"
-                          r="5.5"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                        />
-                      </svg>
-                    )}
+                {!!data?.totalClicks && (
+                  <>
+                  <BreakdownList
+                    title="Traffic sources"
+                    total={data?.totalClicks ?? 0}
+                    items={(data?.referrers ?? []).map((r) => ({
+                      key: r.source,
+                      label: r.source,
+                      count: r.count,
+                      icon: <SourceIcon source={r.source} />
+                    }))}
+                  />
+  
+                  <BreakdownList
+                    title="Top sites"
+                    total={data?.totalClicks ?? 0}
+                    emptyText="No referring websites in this period"
+                    items={(data?.topSites ?? []).map((s) => ({
+                      key: s.name,
+                      label: s.name,
+                      count: s.count,
+                      icon: <SiteIcon />
+                    }))}
+                  />
+  
+                  <BreakdownList
+                    title="Devices"
+                    total={data?.totalClicks ?? 0}
+                    items={(data?.devices ?? []).map((d) => ({
+                      key: d.device,
+                      label: d.device,
+                      count: d.count,
+                      icon: <DeviceIcon device={d.device} />
+                    }))}
+                  />
+  
+                  <div className="grid sm:grid-cols-2 gap-x-4">
+                    <BreakdownList
+                      title="Browsers"
+                      total={data?.totalClicks ?? 0}
+                      items={(data?.browsers ?? []).map((b) => ({
+                        key: b.name,
+                        label: b.name,
+                        count: b.count
+                      }))}
+                    />
+  
+                    <BreakdownList
+                      title="Operating systems"
+                      total={data?.totalClicks ?? 0}
+                      items={(data?.operatingSystems ?? []).map((o) => ({
+                        key: o.name,
+                        label: o.name,
+                        count: o.count
+                      }))}
+                    />
                   </div>
-
-                  {/* TEXT */}
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-800 dark:text-white/80">
-                      {r.source}
-                    </p>
-
-                    <p className="text-[11px] text-gray-400 dark:text-white/30">
-                      {percentage}% of traffic
-                    </p>
-                  </div>
-                </div>
-
-                {/* RIGHT */}
-                <span className="text-xs text-gray-400 dark:text-white/40">
-                  {r.count} clicks
-                </span>
-              </div>
-
-              {/* BAR */}
-              <div className="h-1.5 rounded-full bg-gray-200 dark:bg-white/5 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-indigo-500"
-                  style={{
-                    width: `${percentage}%`
-                  }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-    <div className="mt-7">
-  <div className="flex items-center justify-between mb-3">
-    <p className="text-xs uppercase tracking-widest text-gray-400 dark:text-white/30">
-      Devices
-    </p>
-  </div>
-
-  <div className="space-y-2">
-    {data?.devices?.map((d) => {
-      const percentage = Math.round(
-        (d.count / (data.totalClicks || 1)) * 100
-      );
-
-      const device = d.device.toLowerCase();
-
-      return (
-        <div
-          key={d.device}
-          className="
-            p-3 rounded-xl
-            bg-gray-50 dark:bg-white/3
-            border border-gray-100 dark:border-white/5
-          "
-        >
-          <div className="flex items-center justify-between mb-2">
-
-            <div className="flex items-center gap-2 min-w-0">
-
-              {/* ICON */}
-              <div className="
-                w-7 h-7 rounded-lg
-                flex items-center justify-center
-                bg-white dark:bg-white/5
-                border border-gray-200 dark:border-white/10
-                shrink-0
-              ">
-
-                {/* MOBILE */}
-                {device === "mobile" && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <rect
-                      x="7"
-                      y="2"
-                      width="10"
-                      height="20"
-                      rx="2"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                    <circle cx="12" cy="18" r="1" fill="currentColor" />
-                  </svg>
+                  </>
                 )}
-
-                {/* DESKTOP */}
-                {device === "desktop" && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <rect
-                      x="3"
-                      y="4"
-                      width="18"
-                      height="12"
-                      rx="2"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M8 20h8"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                )}
-
-                {/* TABLET */}
-                {device === "tablet" && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <rect
-                      x="5"
-                      y="2"
-                      width="14"
-                      height="20"
-                      rx="2"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                    <circle cx="12" cy="18" r="0.8" fill="currentColor" />
-                  </svg>
-                )}
-
-                {/* OTHER */}
-                {!["mobile", "desktop", "tablet"].includes(device) && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="8"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                )}
-
-              </div>
-
-              {/* TEXT */}
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-800 dark:text-white/80">
-                  {d.device}
-                </p>
-
-                <p className="text-[11px] text-gray-400 dark:text-white/30">
-                  {percentage}% of traffic
-                </p>
-              </div>
-            </div>
-
-            <span className="text-xs text-gray-400 dark:text-white/40">
-              {d.count} clicks
-            </span>
-          </div>
-
-          {/* BAR */}
-          <div className="h-1.5 rounded-full bg-gray-200 dark:bg-white/5 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-indigo-500"
-              style={{ width: `${percentage}%` }}
-            />
-          </div>
-        </div>
-      );
-    })}
-  </div>
-</div>
                </>
             )}
           </div>

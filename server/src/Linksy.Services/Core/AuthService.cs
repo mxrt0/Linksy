@@ -11,6 +11,8 @@ namespace Linksy.Services.Core;
 
 public class AuthService(UserManager<ApplicationUser> userManager) : IAuthService
 {
+    public const string InvalidCredentials = "Invalid email or password.";
+
     public async Task<ApplicationUser?> GetUserByNameAsync(string username)
     {
         return await userManager.FindByNameAsync(username);
@@ -25,7 +27,7 @@ public class AuthService(UserManager<ApplicationUser> userManager) : IAuthServic
             return new AuthResult
             {
                 Succeeded = false,
-                Errors = new[] { "Invalid email." }
+                Errors = new[] { AuthService.InvalidCredentials }
             };
         }
 
@@ -36,7 +38,7 @@ public class AuthService(UserManager<ApplicationUser> userManager) : IAuthServic
             return new AuthResult
             {
                 Succeeded = false,
-                Errors = new[] { "Invalid password." }
+                Errors = new[] { AuthService.InvalidCredentials }
             };
         }
 

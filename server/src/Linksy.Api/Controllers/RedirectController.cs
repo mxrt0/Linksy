@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Linksy.Common.Utilities;
 using UAParser;
 
 namespace Linksy.Api.Controllers;
@@ -16,8 +17,10 @@ namespace Linksy.Api.Controllers;
 [AllowAnonymous]
 [Route("r")]
 [EnableRateLimiting(RateLimitPolicies.Standard)]
-public class RedirectController(ILinkService linkService, IConfiguration config) : BaseController
+public class RedirectController(ILinkService linkService, IConfiguration config, VisitorHashKey visitorHashKey) : BaseController
 {
+    private static readonly Parser UserAgentParser = Parser.GetDefault();
+
     [HttpGet("{shortCode}")]
     public async Task<ActionResult> RedirectToUrl(string shortCode)
     {
@@ -90,9 +93,9 @@ public class RedirectController(ILinkService linkService, IConfiguration config)
             referrer = Request.Query["source"] == "qr" ? "qr" : string.Empty;
         }
 
-        var parser = Parser.GetDefault();
         var userAgent = Request.Headers["User-Agent"].ToString();
-        var client = parser.Parse(userAgent);
+        var client = UserAgentParser.Parse(userAgent);
+        var remoteAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
 
         string? deviceType = null;
         var os = client.OS.Family?.ToLower() ?? "";
@@ -108,7 +111,8 @@ public class RedirectController(ILinkService linkService, IConfiguration config)
 
         var clickData = new ClickData
         {
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown",
+            IpAddress = ClientPrivacy.AnonymiseIp(remoteAddress),
+            VisitorId = ClientPrivacy.VisitorId(visitorHashKey.Value, remoteAddress, userAgent),
             UserAgent = userAgent,
             Referer = referrer,
             DeviceType = deviceType,

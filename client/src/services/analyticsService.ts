@@ -15,14 +15,41 @@ async function getAnalytics(
         return await res.json();
     }
 
-
     const data = await res.json() as AnalyticsSummary;
-    console.log(data.referrers);
+
     return {
         success: true,
         data
     }
 }
+
+export function exportFileName(shortCode: string, range: AnalyticsRange) {
+    const safeCode = shortCode.replace(/[^A-Za-z0-9_-]/g, "-");
+    return `linksy-${safeCode}-${range}d.csv`;
+}
+
+async function exportCsv(linkId: string, shortCode: string, range: AnalyticsRange): Promise<boolean> {
+    const res = await apiFetch(`/api/analytics/${linkId}/export?days=${range}`);
+
+    if (!res.ok) {
+        return false;
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download = exportFileName(shortCode, range);
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+
+    return true;
+}
+
 export const analyticsService = {
-    getAnalytics
+    getAnalytics,
+    exportCsv
 }

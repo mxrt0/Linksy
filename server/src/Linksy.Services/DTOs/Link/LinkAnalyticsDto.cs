@@ -8,9 +8,19 @@ public class LinkAnalyticsDto
 {
     public Guid LinkId { get; set; }
     public int TotalClicks { get; set; }
+    public int UniqueVisitors { get; set; }
     public List<DailyClicksDto> ClicksByDay { get; set; } = [];
     public List<ReferrerStatDto> Referrers { get; set; } = [];
     public List<DeviceStatDto> Devices { get; set; } = [];
+    public List<BreakdownStatDto> Browsers { get; set; } = [];
+    public List<BreakdownStatDto> OperatingSystems { get; set; } = [];
+    public List<BreakdownStatDto> TopSites { get; set; } = [];
+}
+
+public class BreakdownStatDto
+{
+    public string Name { get; set; } = null!;
+    public int Count { get; set; }
 }
 
 public class DeviceStatDto

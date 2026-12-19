@@ -26,5 +26,12 @@ public class ClickConfiguration : IEntityTypeConfiguration<Click>
             .Property(c => c.Referer)
             .HasMaxLength(RefererMaxLength)
             .IsRequired();
+
+        builder
+            .Property(c => c.VisitorId)
+            .HasMaxLength(VisitorIdMaxLength);
+
+        builder
+            .HasIndex(c => new { c.LinkId, c.ClickedAt });
     }
 }

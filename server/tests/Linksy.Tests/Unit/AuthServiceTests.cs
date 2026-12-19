@@ -28,7 +28,7 @@ public class AuthServiceTests
         var result = await _service.LoginAsync(new LoginRequest("ghost@example.test", "x"));
 
         Assert.That(result.Succeeded, Is.False);
-        Assert.That(result.Errors, Is.Not.Empty);
+        Assert.That(result.Errors, Is.EqualTo(new[] { AuthService.InvalidCredentials }));
         _users.Verify(u => u.CheckPasswordAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()), Times.Never);
     }
 
@@ -43,6 +43,7 @@ public class AuthServiceTests
 
         Assert.That(result.Succeeded, Is.False);
         Assert.That(result.UserId, Is.Null);
+        Assert.That(result.Errors, Is.EqualTo(new[] { AuthService.InvalidCredentials }));
     }
 
     [Test]

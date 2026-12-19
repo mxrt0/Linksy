@@ -101,10 +101,15 @@ public sealed record LinkResponse(
 public sealed record AnalyticsResponse(
     Guid LinkId,
     int TotalClicks,
+    int UniqueVisitors,
     List<DailyClicks> ClicksByDay,
     List<ReferrerStat> Referrers,
-    List<DeviceStat> Devices);
+    List<DeviceStat> Devices,
+    List<BreakdownStat> Browsers,
+    List<BreakdownStat> OperatingSystems,
+    List<BreakdownStat> TopSites);
 
 public sealed record DailyClicks(DateTime Date, int Count);
 public sealed record ReferrerStat(string Source, int Count);
 public sealed record DeviceStat(string Device, int Count);
+public sealed record BreakdownStat(string Name, int Count);

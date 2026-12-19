@@ -1,5 +1,6 @@
 using Linksy.Api;
 using Linksy.Api.Converters;
+using Linksy.Common.Utilities;
 using System.Threading.RateLimiting;
 using Linksy.Data;
 using Linksy.Data.Models;
@@ -72,6 +73,18 @@ builder.Services.AddScoped<IAliasService, AliasService>();
 builder.Services.AddScoped<ILinkService, LinkService>();    
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+
+builder.Services.AddSingleton(sp =>
+{
+    var configuration = sp.GetRequiredService<IConfiguration>();
+    var jwtKey = configuration["Jwt:Key"]
+        ?? throw new InvalidOperationException("JWT key is not configured.");
+
+    return new VisitorHashKey(ClientPrivacy.DeriveVisitorKey(configuration["Analytics:VisitorHashKey"], jwtKey));
+});
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<ApplicationDbContext>();
 
 var allowedOrigin = builder.Configuration["Cors:AllowedOrigin"];
 
@@ -195,6 +208,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseRateLimiter();
+
+app.MapHealthChecks("/api/health")
+    .AllowAnonymous()
+    .RequireRateLimiting(RateLimitPolicies.Standard);
 
 app.MapControllers();
 app.MapFallbackToFile("index.html");

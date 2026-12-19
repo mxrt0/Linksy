@@ -140,9 +140,13 @@ namespace Linksy.Data.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
+                    b.Property<string>("VisitorId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("LinkId");
+                    b.HasIndex("LinkId", "ClickedAt");
 
                     b.ToTable("Clicks");
                 });

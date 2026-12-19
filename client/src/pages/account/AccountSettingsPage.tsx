@@ -19,8 +19,6 @@ export function AccountSettingsPage() {
 
   const [displayName, setDisplayName] = useState("");
   const [defaultRange, setDefaultRange] = useState(1);
-  const [weeklySummaryEnabled, setWeeklySummaryEnabled] = useState(false);
-  const [expiryReminderEnabled, setExpiryReminderEnabled] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
@@ -65,26 +63,20 @@ export function AccountSettingsPage() {
     if (profile) {
       setDisplayName(profile.displayName ?? "");
       setDefaultRange(profile.defaultAnalyticsRange ?? 1);
-      setWeeklySummaryEnabled(profile.weeklySummaryEnabled ?? false);
-      setExpiryReminderEnabled(profile.expiryReminderEnabled ?? false);
     }
   }, [profile]);
 
   const initialState = useMemo(() => ({
     displayName: profile?.displayName ?? "",
-    defaultRange: profile?.defaultAnalyticsRange ?? 1,
-    weeklySummaryEnabled: profile?.weeklySummaryEnabled ?? false,
-    expiryReminderEnabled: profile?.expiryReminderEnabled ?? false
+    defaultRange: profile?.defaultAnalyticsRange ?? 1
   }), [profile]);
 
   const hasChanges = useMemo(() => {
     return (
       displayName !== initialState.displayName ||
-      defaultRange !== initialState.defaultRange ||
-      weeklySummaryEnabled !== initialState.weeklySummaryEnabled ||
-      expiryReminderEnabled !== initialState.expiryReminderEnabled
+      defaultRange !== initialState.defaultRange
     );
-  }, [displayName, defaultRange, weeklySummaryEnabled, expiryReminderEnabled, initialState]);
+  }, [displayName, defaultRange, initialState]);
 
   const handleSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -96,8 +88,8 @@ export function AccountSettingsPage() {
       const request: UpdateProfileRequest = {
         displayName: displayName.trim(),
         defaultAnalyticsRange: defaultRange,
-        weeklySummaryEnabled,
-        expiryReminderEnabled
+        weeklySummaryEnabled: profile?.weeklySummaryEnabled ?? false,
+        expiryReminderEnabled: profile?.expiryReminderEnabled ?? false
       };
 
       await updateProfile(request);
@@ -258,7 +250,7 @@ export function AccountSettingsPage() {
               </div>
             </div>
 
-            <div className="mb-6">
+            <div>
               <label className="mb-2 block text-[11px] uppercase tracking-widest text-gray-500 dark:text-white/35">
                 Default analytics view
               </label>
@@ -278,30 +270,6 @@ export function AccountSettingsPage() {
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="space-y-3">
-              <label className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-white/75">
-                <span>Weekly summary emails</span>
-                <button
-                  type="button"
-                  onClick={() => setWeeklySummaryEnabled((value) => !value)}
-                  className={`relative cursor-pointer h-6 w-11 rounded-full transition ${weeklySummaryEnabled ? "bg-indigo-500" : "bg-gray-300 dark:bg-white/20"}`}
-                >
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition ${weeklySummaryEnabled ? "left-5" : "left-0.5"}`} />
-                </button>
-              </label>
-
-              <label className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-white/75">
-                <span>Expiry reminder notifications</span>
-                <button
-                  type="button"
-                  onClick={() => setExpiryReminderEnabled((value) => !value)}
-                  className={`relative cursor-pointer h-6 w-11 rounded-full transition ${expiryReminderEnabled ? "bg-indigo-500" : "bg-gray-300 dark:bg-white/20"}`}
-                >
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition ${expiryReminderEnabled ? "left-5" : "left-0.5"}`} />
-                </button>
-              </label>
             </div>
 
             <div className="mt-6 flex items-center justify-between gap-3">

@@ -31,6 +31,7 @@ public static class EntityValidation
     {
         public const int IpAddressMaxLength = 45;
         public const int UserAgentMaxLength = 512;
-        public const int RefererMaxLength = 2048;   
+        public const int RefererMaxLength = 2048;
+        public const int VisitorIdMaxLength = 32;   
     }
 }

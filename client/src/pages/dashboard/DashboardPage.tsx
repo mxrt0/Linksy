@@ -9,6 +9,14 @@ import type { Link } from "../../types/link/Link";
 import { useNavigate } from "react-router-dom";
 import { QrModal } from "../../components/QrModal";
 import { EditLinkModal } from "../../components/EditLinkModal";
+import {
+  LINK_FILTERS,
+  LINK_SORTS,
+  filterLinks,
+  getLinkStatus,
+  type LinkFilter,
+  type LinkSort,
+} from "../../utils/linkFilters";
 
 export function DashboardPage() {
   const {
@@ -28,6 +36,8 @@ export function DashboardPage() {
   const [currentTime, setCurrentTime] = useState(() => Date.now());
   const debouncedSearch = useDebounce(search, 250);
   const isSearching = search !== debouncedSearch;
+  const [statusFilter, setStatusFilter] = useState<LinkFilter>("all");
+  const [sort, setSort] = useState<LinkSort>("newest");
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -43,19 +53,13 @@ export function DashboardPage() {
 
   const menuRef = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  const filtered = useMemo(() => {
-    const q = debouncedSearch.toLowerCase();
-
-    return links.filter((l) =>
-      l.originalUrl.toLowerCase().includes(q) ||
-      l.shortCode.toLowerCase().includes(q)
-    );
-  }, [links, debouncedSearch]);
+  const filtered = useMemo(
+    () => filterLinks(links, { query: debouncedSearch, filter: statusFilter, sort, now: currentTime }),
+    [links, debouncedSearch, statusFilter, sort, currentTime]
+  );
 
   const totalClicks = links.reduce((sum, l) => sum + l.clicks, 0);
-  const activeCount = links.filter((link) =>
-    link.isActive && (!link.expiresAt || new Date(link.expiresAt).getTime() > currentTime)
-  ).length;
+  const activeCount = links.filter((link) => getLinkStatus(link, currentTime) === "active").length;
 
   const handleToggleActive = async (id: string) => {
       setOpenMenu(null);
@@ -190,6 +194,58 @@ export function DashboardPage() {
           </button>
         </div>
 
+        {/* Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div
+            role="group"
+            aria-label="Filter links by status"
+            className="
+              flex flex-wrap items-center gap-1 p-1 rounded-xl
+              bg-gray-100 dark:bg-white/5
+              border border-gray-200 dark:border-white/10
+            "
+          >
+            {LINK_FILTERS.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => setStatusFilter(option.value)}
+                aria-pressed={statusFilter === option.value}
+                className={`
+                  px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer
+                  ${
+                    statusFilter === option.value
+                      ? "bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm"
+                      : "text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white"
+                  }
+                `}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-white/40">
+            Sort by
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as LinkSort)}
+              className="
+                px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer
+                bg-white dark:bg-white/5
+                border border-gray-200 dark:border-white/10
+                text-gray-900 dark:text-white
+                outline-none focus:border-indigo-500/60 transition
+              "
+            >
+              {LINK_SORTS.map((option) => (
+                <option key={option.value} value={option.value} className="text-gray-900">
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         {/* Table */}
         <div
             className={`
@@ -236,12 +292,16 @@ export function DashboardPage() {
           ) : filtered.length === 0 ? (
             <div className="py-14 text-center">
               <p className="text-gray-400 dark:text-white/25 text-sm">
-                {search ? "No links match your search" : "You haven't created any links yet."}
+                {links.length === 0
+                  ? "You haven't created any links yet."
+                  : search
+                    ? "No links match your search"
+                    : "No links match this filter"}
               </p>
             </div>
           ) : (
             filtered.map((link) => {
-              const isExpired = link.expiresAt && new Date(link.expiresAt) <= new Date();
+              const isExpired = getLinkStatus(link, currentTime) === "expired";
               const isInactive = !link.isActive;
 
               return (

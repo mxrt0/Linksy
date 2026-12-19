@@ -42,12 +42,12 @@ describe("authService", () => {
     });
 
     it("shows the API's messages when the API answers with a list of errors", async () => {
-      fetchMock.mockResolvedValue(respond(["Invalid password."], 400));
+      fetchMock.mockResolvedValue(respond(["Invalid email or password."], 400));
 
       const error = await failureOf(authService.login({ email: "a@b.test", password: "x" }));
 
       expect(error).toBeInstanceOf(ApiError);
-      expect(error.errors).toEqual(["Invalid password."]);
+      expect(error.errors).toEqual(["Invalid email or password."]);
     });
 
     it("shows the API's messages when the API answers with an errors object (rate limiting)", async () => {

@@ -9,3 +9,8 @@ export type DeviceStat = {
   device: "Mobile" | "Desktop";
   count: number;
 }
+
+export type BreakdownStat = {
+  name: string;
+  count: number;
+};

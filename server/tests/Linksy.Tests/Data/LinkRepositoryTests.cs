@@ -199,4 +199,30 @@ public class LinkRepositoryTests
         Assert.That(clicks.GetLinkClickCount(second.Id), Is.EqualTo(1));
         Assert.That(clicks.GetLinkClickCount(Guid.NewGuid()), Is.Zero);
     }
+
+    [Test]
+    public async Task ClickCounts_ReturnsEveryRequestedLinkInOneCall()
+    {
+        var first = NewLink("counts-a");
+        var second = NewLink("counts-b");
+        var untouched = NewLink("counts-c");
+        await _repository.AddAsync(first);
+        await _repository.AddAsync(second);
+        await _repository.AddAsync(untouched);
+        var clicks = new ClickRepository(_context);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await clicks.AddAsync(new Click { Id = Guid.NewGuid(), LinkId = first.Id, ClickedAt = DateTime.UtcNow, IpAddress = "1.1.1.0", Referer = "", UserAgent = "ua" });
+        }
+
+        await clicks.AddAsync(new Click { Id = Guid.NewGuid(), LinkId = second.Id, ClickedAt = DateTime.UtcNow, IpAddress = "1.1.1.0", Referer = "", UserAgent = "ua" });
+
+        var counts = await clicks.GetClickCountsAsync([first.Id, second.Id, untouched.Id]);
+
+        Assert.That(counts[first.Id], Is.EqualTo(2));
+        Assert.That(counts[second.Id], Is.EqualTo(1));
+        Assert.That(counts.ContainsKey(untouched.Id), Is.False);
+        Assert.That(await clicks.GetClickCountsAsync([]), Is.Empty);
+    }
 }
