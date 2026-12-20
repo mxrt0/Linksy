@@ -20,10 +20,6 @@ export function RegisterPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    setErrors([]);
-  }, []);
-
-  useEffect(() => {
     if (!confirmTouched) return;
 
     const mismatch =

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ApiError } from "../../types/auth/ApiError";
 import { useAuth } from "../../hooks/auth/useAuth";
@@ -15,10 +15,6 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const lastErrorRef = useRef<string>("");
   const navigate = useNavigate();
-
-  useEffect(() => {
-    setErrors([]);
-  }, []);
 
   const isDisabled =
     !form.email || !form.password || isLoading;

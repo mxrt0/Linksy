@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import type { RegisterRequest } from "../../types/auth/RegisterRequest";
 import { authService } from "../../services/authService";
 import type { LoginRequest } from "../../types/auth/LoginRequest";
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
 
         loadUser();
-    }, []);
+    }, [refreshProfile]);
 
     const register = async (request: RegisterRequest) => {
         const currentUser = await authService.register(request);
@@ -61,6 +61,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
     }
 
+    const deleteAccount = async (password: string, beforeSignOut?: () => void) => {
+        await accountService.deleteAccount(password);
+        // React Router runs navigations as transitions, so clear the session in one too:
+        // both updates then commit together and the protected route never sees a
+        // signed-out user while still on the settings page.
+        startTransition(() => {
+            beforeSignOut?.();
+            setUser(null);
+            setProfile(null);
+        });
+    }
+
     const updateProfile = async (request: UpdateProfileRequest) => {
         const nextProfile = await accountService.updateProfile(request);
         setProfile(nextProfile);
@@ -72,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, profile, authLoading, register, login, logout, refreshProfile, updateProfile }}>
+        <AuthContext.Provider value={{ user, profile, authLoading, register, login, logout, refreshProfile, updateProfile, deleteAccount }}>
             {children}
         </AuthContext.Provider>
     )

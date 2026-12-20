@@ -257,7 +257,7 @@ export function DashboardPage() {
 
           {/* Header */}
           <div className="
-            grid grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_64px_66px_28px]
+            hidden md:grid grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_64px_66px_28px]
             gap-3 px-4 py-2.5
             border-b border-gray-100 dark:border-white/10
             bg-gray-50 dark:bg-white/5
@@ -308,8 +308,8 @@ export function DashboardPage() {
               <div
                 key={link.id}
                 className={`
-                  relative grid grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_64px_66px_28px]
-                  gap-3 px-4 py-3 items-center
+                  relative grid grid-cols-[auto_auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_64px_66px_28px]
+                  gap-x-3 gap-y-2 md:gap-3 px-4 py-3 items-center
                   border-b border-gray-100 dark:border-white/10
                   transition-all duration-200
 
@@ -326,7 +326,7 @@ export function DashboardPage() {
                 `}
               >
                 {/* URL */}
-                <div className="min-w-0">
+                <div className="min-w-0 col-span-3 md:col-span-1">
                   <div className="flex items-center gap-1.5">
                   <p 
                     className="text-gray-900 cursor-default dark:text-white text-sm font-medium truncate"
@@ -357,8 +357,8 @@ export function DashboardPage() {
                 </div>
 
                 {/* Short link + copy */}
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 row-start-2 md:row-start-auto">
+                  <div className="hidden md:flex items-center gap-1.5 min-w-0">
                     <span className="text-indigo-600 dark:text-indigo-400 text-[12px] font-mono truncate">
                       {SHORT_LINK_LABEL}{link.shortCode}
                     </span>
@@ -367,6 +367,7 @@ export function DashboardPage() {
                     onClick={() => handleCopy(link.shortCode)}
                     disabled={copiedCode === link.shortCode}
                     title="Copy link"
+                    aria-label={"Copy short link for " + link.shortCode}
                     className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all duration-150 border ${
                       copiedCode === link.shortCode
                         ? "bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400 cursor-default"
@@ -393,13 +394,15 @@ export function DashboardPage() {
                 </div>
 
                 {/* Clicks */}
-                <span className="text-gray-900 cursor-default text-left dark:text-white text-sm font-medium">
+                <span className="row-start-2 md:row-start-auto text-gray-900 cursor-default text-left dark:text-white text-sm font-medium whitespace-nowrap">
                   {link.clicks.toLocaleString()}
+                  <span className="md:hidden font-normal text-gray-400 dark:text-white/40"> {link.clicks === 1 ? "click" : "clicks"}</span>
                 </span>
 
                 {/* Status */}
                 <span
   className={`
+    row-start-2 md:row-start-auto
     text-[10px] px-2 py-1 rounded-full w-fit border inline-flex items-center gap-1.5
     ${
       isExpired
@@ -436,14 +439,16 @@ export function DashboardPage() {
 </span>
 
                 {/* Menu */}
-                <div className="relative">
+                <div className="relative col-start-4 row-start-1 justify-self-end md:col-start-auto md:row-start-auto md:justify-self-auto">
                   <button
                     onClick={() => {
                       if (openMenu === link.id) return;
                       setOpenMenu(link.id);
                     }}
+                    aria-label={"Actions for " + link.shortCode}
+                    aria-expanded={openMenu === link.id}
                     className="
-                      w-6 h-6 flex items-center justify-center rounded-md
+                      w-8 h-8 md:w-6 md:h-6 flex items-center justify-center rounded-md
                       text-gray-400 dark:text-white/30
                       hover:bg-gray-100 dark:hover:bg-white/10
                       hover:text-gray-600 dark:hover:text-white

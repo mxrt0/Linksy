@@ -12,6 +12,30 @@ namespace Linksy.Services.Core;
 
 public class AccountService(UserManager<ApplicationUser> userManager) : IAccountService
 {
+    public const string IncorrectPassword = "Incorrect password.";
+
+    public async Task<ServiceResult> DeleteAccountAsync(string userId, string password)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return ServiceResult.Fail("User not found");
+        }
+
+        if (string.IsNullOrEmpty(password) || !await userManager.CheckPasswordAsync(user, password))
+        {
+            return ServiceResult.Fail(IncorrectPassword, [$"password:{IncorrectPassword}"]);
+        }
+
+        var result = await userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return ServiceResult.Fail("Your account could not be deleted. Please try again.");
+        }
+
+        return ServiceResult.Ok();
+    }
+
     public async Task<ServiceResult> ChangeUserPasswordAsync(string userId, ChangePasswordRequest request)
     {
         var user = await userManager.FindByIdAsync(userId);

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { Props } from "../types/modal/Props";
 
 export function ConfirmModal({
@@ -8,9 +9,20 @@ export function ConfirmModal({
   cancelText = "Cancel",
   danger = false,
   loading = false,
+  confirmDisabled = false,
   onCancel,
   onConfirm,
+  children,
 }: Props) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onCancel]);
+
   if (!open) return null;
 
   return (
@@ -23,7 +35,7 @@ export function ConfirmModal({
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-sm bg-white dark:bg-[#111118] border border-black/8 dark:border-white/8 rounded-2xl p-6 shadow-2xl shadow-black/10 dark:shadow-black/50">
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative w-full max-w-sm bg-white dark:bg-[#111118] border border-black/8 dark:border-white/8 rounded-2xl p-6 shadow-2xl shadow-black/10 dark:shadow-black/50">
 
         {/* Icon */}
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${
@@ -67,6 +79,8 @@ export function ConfirmModal({
           </p>
         )}
 
+        {children}
+
         {/* Actions */}
         <div className="flex gap-2.5 mt-5">
           <button
@@ -79,7 +93,7 @@ export function ConfirmModal({
 
           <button
             onClick={onConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className={`cursor-pointer flex-1 py-2.5 rounded-xl text-sm font-medium border transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${
               danger
                 ? "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-500/15 hover:border-red-500/30 hover:text-red-700 dark:hover:text-red-300"

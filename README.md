@@ -28,7 +28,8 @@ The screenshots are taken from a local instance with sample data.
 - **Expiry and password protection:** links can expire after 1, 7 or 30 days and can require a password. A visitor who enters the right password is remembered on that device for 12 hours; the owner is never asked.
 - **Management:** edit the destination or alias, enable or disable, delete, and copy a link or its QR code from the dashboard. Search, filter by status (active, inactive, expired, password protected) and sort by newest, most clicks or alias.
 - **Analytics:** per link, over 7, 30, 90 or 365 days: clicks per day, unique visitors, traffic sources (Google, X, Discord, QR code, direct, other), the top referring websites, device type, browser and operating system. Scans of the QR code are counted as their own source. Any period can be exported as CSV.
-- **Account settings:** display name, default analytics range, password change.
+- **Account settings:** display name, default analytics range, password change, and deleting the account. Deleting asks for the password and removes the account, every link and all of their click history at once.
+- **Works on a phone:** the dashboard turns into stacked cards and the analytics panels stack below tablet width.
 - **Safe by default:** every change to a link and every analytics request is scoped to its owner, passwords are hashed, sign-in gives the same error for an unknown email and a wrong password, and sign-in, registration, link creation and unlocking are rate limited per client address.
 - **Privacy-minded analytics:** see [Privacy](#privacy).
 
@@ -137,17 +138,20 @@ dotnet test server/tests/Linksy.Tests
 ```powershell
 cd client
 npm test
+npm run lint
 ```
+
+CI runs the server tests, the client tests, ESLint and the client build on every push and pull request, and a deploy only goes ahead when they pass.
 
 What is covered:
 
 | Area | How | Examples |
 | --- | --- | --- |
-| Business rules | NUnit and Moq against the service layer | alias validation, expiry mapping, password hashing and checks, collision retry, ownership on update |
+| Business rules | NUnit and Moq against the service layer | alias validation, expiry mapping, password hashing and checks, collision retry, ownership on update, account deletion only with the right password |
 | Privacy and export | NUnit | IP anonymisation for IPv4, IPv6 and mapped addresses, keyed visitor ids, CSV quoting and formula neutralising |
 | Data layer | EF Core on in-memory SQLite | unique short codes, owner-only toggle and delete, cascading deletes, batched click counts, UTC date handling |
-| HTTP API | `WebApplicationFactory` running the real pipeline | registration and sign-in cookies, ownership across two users, redirects, password gate, expiry, analytics breakdowns, unique visitors, CSV export, only anonymised addresses stored, health check, rate limiting returning `429` |
-| Client | Vitest | API client defaults, auth error handling, short-link URL building, form error parsing, dashboard filtering and sorting, CSV download |
+| HTTP API | `WebApplicationFactory` running the real pipeline | registration and sign-in cookies, ownership across two users, redirects, password gate, expiry, analytics breakdowns, unique visitors, CSV export, only anonymised addresses stored, health check, rate limiting returning `429`, account deletion removing links and clicks and ending the session |
+| Client | Vitest | API client defaults, auth error handling, short-link URL building, form and API error parsing, account deletion requests, dashboard filtering and sorting, CSV download |
 
 The integration tests give every test client its own forwarded address so the per-client rate limits do not leak between tests. They run on SQLite for speed and isolation, so behaviour that differs from SQL Server, such as case-insensitive collation, is not exercised.
 
@@ -174,6 +178,7 @@ All `/api` routes except registration and sign-in need the session cookie. JSON 
 | `GET` | `/api/analytics/{id}/export?days=30` | The period's clicks as CSV: time, source, referring host, device, browser, OS |
 | `GET` `PUT` | `/api/account/profile` | Read or update the profile |
 | `PUT` | `/api/account/password` | Change password |
+| `DELETE` | `/api/account` | Delete the account, its links and clicks (body: `{ "password": "..." }`) |
 | `GET` | `/r/{code}` | Redirect to the destination and record the click |
 | `POST` | `/r/{code}/unlock` | Submit the password for a protected link |
 | `GET` | `/api/health` | `Healthy` (200) or `Unhealthy` (503) after a database check. Also useful as a warm-up ping |
@@ -222,6 +227,8 @@ Linksy records what a link owner needs to read their traffic and as little as po
 - Clicks recorded before this was added were anonymised by a migration. Their visitor ids use an unkeyed hash, as the key was not available to SQL.
 
 Analytics contain no location data.
+
+You can delete your account from the settings page at any time. It removes the account, its links and every recorded click from the database straight away.
 
 ## Deployment
 

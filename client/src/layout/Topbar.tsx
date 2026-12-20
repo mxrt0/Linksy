@@ -7,7 +7,8 @@ import { useClickOutside } from "../hooks/topbar/useClickOutside";
 export function Topbar() {
   const location = useLocation();
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(path + "/");
 
   const { user, logout } = useAuth();
 
@@ -100,7 +101,8 @@ export function Topbar() {
               strokeLinecap="round"
             />
           </svg>
-          New link
+          <span className="hidden sm:inline">New link</span>
+          <span className="sm:hidden">New</span>
         </button>
         
 
@@ -142,6 +144,8 @@ export function Topbar() {
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Account menu"
+            aria-expanded={menuOpen}
             className="
               w-8 h-8 rounded-full flex items-center justify-center
               bg-indigo-500/10 dark:bg-indigo-500/20
@@ -167,6 +171,36 @@ export function Topbar() {
                 ">
                 {user!.username}
               </div>
+
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate("/dashboard");
+                }}
+                className="
+                  md:hidden w-full text-left px-3 py-2.5 text-sm
+                  text-gray-700 dark:text-white/70
+                  hover:bg-gray-50 dark:hover:bg-white/5
+                  transition cursor-pointer
+                "
+              >
+                Dashboard
+              </button>
+
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate("/analytics");
+                }}
+                className="
+                  md:hidden w-full text-left px-3 py-2.5 text-sm
+                  text-gray-700 dark:text-white/70
+                  hover:bg-gray-50 dark:hover:bg-white/5
+                  transition cursor-pointer
+                "
+              >
+                Analytics
+              </button>
 
               <button
                 onClick={() => {

@@ -73,14 +73,27 @@ public class AccountController(IAccountService accountService) : BaseController
             return BadRequest(result);
         }
 
-        Response.Cookies.Append("jwt", "", new CookieOptions
+        ClearAuthCookie();
+        return NoContent();
+    }
+
+    [HttpDelete]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<ActionResult> DeleteAccount([FromBody] DeleteAccountRequest request)
+    {
+        var userId = GetUserId();
+        if (userId is null)
         {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.None,
-            Path = "/",
-            Expires = DateTime.UtcNow.AddDays(-1)
-        });
+            return Unauthorized();
+        }
+
+        var result = await accountService.DeleteAccountAsync(userId, request.Password);
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
+
+        ClearAuthCookie();
         return NoContent();
     }
 }

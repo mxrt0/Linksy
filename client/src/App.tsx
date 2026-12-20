@@ -12,6 +12,7 @@ import { LinkExpiredPage } from './pages/links/LinkExpiredPage'
 import { LinkNotFoundPage } from './pages/links/LinkNotFoundPage'
 import { HomePage } from './pages/HomePage'
 import { AccountSettingsPage } from './pages/account/AccountSettingsPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 
 function App() {
 
@@ -28,6 +29,7 @@ function App() {
       
         <Route path="/not-found" element={<LinkNotFoundPage />} />
         <Route path="/expired" element={<LinkExpiredPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>   
 
       <Route

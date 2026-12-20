@@ -80,14 +80,7 @@ public class AuthController(
     [HttpPost("logout")]
     public async Task<ActionResult> Logout()
     {
-        Response.Cookies.Append("jwt", "", new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.None,
-            Path = "/",
-            Expires = DateTime.UtcNow.AddDays(-1)
-        });
+        ClearAuthCookie();
         return Ok();
     }
 }

@@ -8,6 +8,7 @@ export type Props = {
   cancelText?: string;
   danger?: boolean;
   loading?: boolean;
+  confirmDisabled?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   children?: ReactNode;

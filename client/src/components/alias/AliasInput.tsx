@@ -11,12 +11,21 @@ type Props = {
 };
 
 export function AliasInput({ value, onChange, currentAlias }: Props) {
-  const [state, setState] = useState<AliasCheckResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [checked, setChecked] = useState<{ alias: string; result: AliasCheckResult } | null>(null);
 
   const [preview, setPreview] = useState("");
 
   const debounced = useDebounce(value, 300);
+
+  const isCurrentAlias =
+    !!currentAlias && debounced.trim().toLowerCase() === currentAlias.toLowerCase();
+  const needsCheck = !!debounced && !isCurrentAlias;
+  const loading = needsCheck && checked?.alias !== debounced;
+  const state: AliasCheckResult | null = isCurrentAlias
+    ? { isAvailable: true }
+    : needsCheck && checked?.alias === debounced
+      ? checked.result
+      : null;
 
   // =========================
   // PREVIEW LOAD
@@ -34,28 +43,20 @@ export function AliasInput({ value, onChange, currentAlias }: Props) {
   // CHECK CUSTOM ALIAS
   // =========================
   useEffect(() => {
-    if (currentAlias && debounced.trim().toLowerCase() === currentAlias.toLowerCase()) {
-      setState({ isAvailable: true });
-      setLoading(false);
-      return;
-    }
+    if (!needsCheck) return;
 
-    if (!debounced) {
-      setState(null);
-      return;
-    }
+    let cancelled = false;
 
-    const run = async () => {
-      setLoading(true);
+    aliasService.checkAlias(debounced).then((result) => {
+      if (!cancelled) {
+        setChecked({ alias: debounced, result });
+      }
+    });
 
-      const res = await aliasService.checkAlias(debounced);
-
-      setState(res);
-      setLoading(false);
+    return () => {
+      cancelled = true;
     };
-
-    run();
-  }, [debounced]);
+  }, [debounced, needsCheck]);
 
   const applySuggestion = (s: string) => {
     onChange(s);

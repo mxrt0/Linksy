@@ -10,7 +10,7 @@ export function ToastItem({ toast, remove }: Props) {
   const [hovered, setHovered] = useState(false);
 
   const remaining = useRef(toast.duration ?? 5000);
-  const start = useRef(Date.now());
+  const start = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function ToastItem({ toast, remove }: Props) {
         clearTimeout(timer.current);
       }
     };
-  }, [hovered]);
+  }, [hovered, remove, toast.id]);
 
   return (
     <div
@@ -43,7 +43,7 @@ export function ToastItem({ toast, remove }: Props) {
       onMouseLeave={() => setHovered(false)}
       className="
   w-fit min-h-13
-  max-w-85
+  max-w-full
   px-4 py-3 
   flex items-center gap-2.5
   rounded-2xl
@@ -83,7 +83,7 @@ export function ToastItem({ toast, remove }: Props) {
         </svg>
       )}
 
-      <span className="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">
+      <span className="text-sm font-medium text-gray-900 dark:text-white wrap-break-word">
         {toast.message}
       </span>
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLinks } from "../../hooks/links/useLinks";
 import { useAnalytics } from "../../hooks/links/useAnalytics";
 import { StatCard } from "../../components/StatCard";
@@ -22,7 +22,19 @@ export function AnalyticsPage() {
   const { links } = useLinks();
 
   const { code } = useParams();
-  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const [picked, setPicked] = useState<{ code: string | undefined; id: string } | null>(null);
+
+  const selectedId = useMemo(() => {
+    if (picked && picked.code === code && links.some((l) => l.id === picked.id)) {
+      return picked.id;
+    }
+
+    const fromUrl = code ? links.find((l) => l.shortCode === code) : undefined;
+
+    return (fromUrl ?? links[0])?.id;
+  }, [picked, code, links]);
+
+  const setSelectedId = (id: string) => setPicked({ code, id });
 
   const [range, setRange] = useState<AnalyticsRange>(30);
   const { data, loading } = useAnalytics(selectedId, range);
@@ -70,24 +82,6 @@ export function AnalyticsPage() {
     }
   };
 
-  useEffect(() => {
-    if (!code || !links.length) return;
-
-    const match = links.find((l) => l.shortCode === code);
-
-    if (match) {
-      setSelectedId(match.id);
-    }
-  }, [code, links]);
-
-  useEffect(() => {
-    const pendingMatch = code && links.some((l) => l.shortCode === code);
-
-    if (!selectedId && !pendingMatch && links.length > 0) {
-      setSelectedId(links[0].id);
-    }
-  }, [code, links, selectedId]);
-
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0f]">
       <main className="max-w-5xl mx-auto px-4 md:px-6 py-8">
@@ -103,7 +97,7 @@ export function AnalyticsPage() {
           </h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
 
           <StatCard
             label="Top performing link"
@@ -133,15 +127,15 @@ export function AnalyticsPage() {
         </div>
         
         {/* Main layout */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
           {/* Left: list of links */}
-          <div className="col-span-1 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden">
+          <div className="lg:col-span-1 min-w-0 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden">
             <div className="p-3 border-b cursor-default border-gray-100 dark:border-white/10 text-xs text-gray-400 dark:text-white/40 uppercase tracking-widest">
               Links
             </div>
 
-            <div className="max-h-125px overflow-y-auto">
+            <div className="max-h-48 lg:max-h-130 overflow-y-auto">
               {links.map((link) => (
                 <button
                   key={link.id}
@@ -164,7 +158,7 @@ export function AnalyticsPage() {
           </div>
 
           {/* Right: analytics panel */}
-          <div className="col-span-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl p-5">
+          <div className="lg:col-span-2 min-w-0 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl p-4 sm:p-5">
 
             {!selectedLink ? (
               <div className="text-sm text-gray-400 text-center dark:text-white/30">
@@ -189,7 +183,7 @@ export function AnalyticsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleExport}

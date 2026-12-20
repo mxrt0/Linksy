@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuth";
 import { useToast } from "../../hooks/toast/useToast";
 import { accountService } from "../../services/accountService";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import type { ChangePasswordRequest, UpdateProfileRequest } from "../../types/auth/ProfileSettings";
-import { parseFieldError } from "../../utils/fieldError";
+import { collectErrors } from "../../utils/fieldError";
 
 const ANALYTICS_OPTIONS = [
   { value: 0, label: "Last 7 days" },
@@ -14,11 +15,13 @@ const ANALYTICS_OPTIONS = [
 
 export function AccountSettingsPage() {
   const navigate = useNavigate();
-  const { user, profile, updateProfile, refreshProfile } = useAuth();
+  const { user, profile, updateProfile, refreshProfile, deleteAccount } = useAuth();
   const { showToast } = useToast();
 
-  const [displayName, setDisplayName] = useState("");
-  const [defaultRange, setDefaultRange] = useState(1);
+  const [displayNameDraft, setDisplayName] = useState<string | null>(null);
+  const [defaultRangeDraft, setDefaultRange] = useState<number | null>(null);
+  const displayName = displayNameDraft ?? profile?.displayName ?? "";
+  const defaultRange = defaultRangeDraft ?? profile?.defaultAnalyticsRange ?? 1;
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
@@ -30,6 +33,10 @@ export function AccountSettingsPage() {
     newPassword: ""
   });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,13 +66,6 @@ export function AccountSettingsPage() {
     };
   }, [refreshProfile]);
 
-  useEffect(() => {
-    if (profile) {
-      setDisplayName(profile.displayName ?? "");
-      setDefaultRange(profile.defaultAnalyticsRange ?? 1);
-    }
-  }, [profile]);
-
   const initialState = useMemo(() => ({
     displayName: profile?.displayName ?? "",
     defaultRange: profile?.defaultAnalyticsRange ?? 1
@@ -93,36 +93,16 @@ export function AccountSettingsPage() {
       };
 
       await updateProfile(request);
+      setDisplayName(null);
+      setDefaultRange(null);
       showToast("Profile updated", "success");
     } catch (err: unknown) {
-      const eObj: any = err as any;
-      const apiErrors = eObj?.errors;
-      const generalErrors: string[] = [];
+      const { fields, general } = collectErrors(err, ["displayname"]);
 
-      if (Array.isArray(apiErrors)) {
-        apiErrors.forEach((errStr) => {
-          if (typeof errStr !== "string" || !errStr) return;
+      setDisplayNameError(fields.displayname ?? null);
 
-          const { field, message } = parseFieldError(errStr);
-
-          if (field === "displayname") {
-            setDisplayNameError(message);
-          } else {
-            generalErrors.push(message);
-          }
-        });
-      } else if (eObj?.message) {
-        // Unexpected error format
-        generalErrors.push(eObj.message);
-      } else if (err instanceof Error) {
-        generalErrors.push(err.message);
-      } else {
-        generalErrors.push("Something went wrong");
-      }
-
-      // Only set errors if there are general (non-display-name) errors
-      if (generalErrors.length > 0) {
-        setErrors(generalErrors);
+      if (general.length > 0) {
+        setErrors(general);
       }
     } finally {
       setIsSaving(false);
@@ -144,39 +124,40 @@ export function AccountSettingsPage() {
       // Always clear the current password input on failure for safety/usability
       setPasswordForm((prev) => ({ ...prev, currentPassword: "" }));
 
-      const eObj: any = err as any;
-      const apiErrors = eObj?.errors;
-      const generalErrors: string[] = [];
+      const { fields, general } = collectErrors(err, ["currentpassword", "newpassword"]);
 
-      if (Array.isArray(apiErrors)) {
-        apiErrors.forEach((errStr) => {
-          if (typeof errStr !== "string" || !errStr) return;
+      setCurrentPasswordError(fields.currentpassword ?? null);
+      setNewPasswordError(fields.newpassword ?? null);
 
-          const { field, message } = parseFieldError(errStr);
-
-          if (field === "currentpassword") {
-            setCurrentPasswordError(message);
-          } else if (field === "newpassword") {
-            setNewPasswordError(message);
-          } else {
-            generalErrors.push(message);
-          }
-        });
-      } else if (eObj?.message) {
-        // Unexpected error format
-        generalErrors.push(eObj.message);
-      } else if (err instanceof Error) {
-        generalErrors.push(err.message);
-      } else {
-        generalErrors.push("Something went wrong");
-      }
-
-      // Only set errors if there are general (non-password-field) errors
-      if (generalErrors.length > 0) {
-        setErrors(generalErrors);
+      if (general.length > 0) {
+        setErrors(general);
       }
     } finally {
       setIsChangingPassword(false);
+    }
+  };
+
+  const closeDeleteDialog = () => {
+    if (isDeleting) return;
+    setDeleteOpen(false);
+    setDeletePassword("");
+    setDeleteError(null);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deleteAccount(deletePassword, () => navigate("/", { replace: true }));
+      showToast("Your account has been deleted", "success");
+    } catch (err: unknown) {
+      const { fields, general } = collectErrors(err, ["password"]);
+      setDeletePassword("");
+      setDeleteError(fields.password ?? general[0] ?? "Unable to delete your account");
+      setIsDeleting(false);
     }
   };
 
@@ -339,7 +320,63 @@ export function AccountSettingsPage() {
             </button>
           </form>
         </div>
+
+        <section
+          aria-labelledby="danger-zone-title"
+          className="mt-5 rounded-2xl border border-red-500/20 bg-white dark:bg-white/5 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+        >
+          <div>
+            <h2 id="danger-zone-title" className="text-lg font-semibold text-gray-900 dark:text-white">
+              Delete account
+            </h2>
+            <p className="mt-1 text-sm text-gray-500 dark:text-white/40">
+              Permanently removes your account, every link you have created and all of their click history.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDeleteOpen(true)}
+            className="shrink-0 rounded-xl cursor-pointer border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 transition hover:bg-red-500/15"
+          >
+            Delete account
+          </button>
+        </section>
       </div>
+
+      <ConfirmModal
+        open={deleteOpen}
+        title="Delete your account?"
+        description="This deletes your account, all your links and their click history. It cannot be undone, and your short links will stop working."
+        confirmText="Delete"
+        danger
+        loading={isDeleting}
+        confirmDisabled={!deletePassword}
+        onCancel={closeDeleteDialog}
+        onConfirm={handleDeleteAccount}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleDeleteAccount();
+          }}
+        >
+          <label htmlFor="delete-password" className="mb-2 block text-[11px] uppercase tracking-widest text-gray-500 dark:text-white/35">
+            Confirm with your password
+          </label>
+          <input
+            id="delete-password"
+            type="password"
+            autoComplete="current-password"
+            autoFocus
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-red-500/60 dark:border-white/10 dark:bg-white/5 dark:text-white"
+          />
+          {deleteError && (
+            <p role="alert" className="mt-2 text-xs text-red-500 dark:text-red-400">{deleteError}</p>
+          )}
+        </form>
+      </ConfirmModal>
     </div>
   );
 }

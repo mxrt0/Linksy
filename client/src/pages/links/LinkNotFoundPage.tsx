@@ -20,7 +20,7 @@ export function LinkNotFoundPage() {
         </p>
 
         <button
-          onClick={() => user ? navigate("/") : navigate("/dashboard")}
+          onClick={() => navigate(user ? "/dashboard" : "/")}
           className="mt-5
             px-3 py-1.5 rounded-lg
             bg-indigo-600 hover:bg-indigo-500
