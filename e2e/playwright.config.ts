@@ -47,6 +47,8 @@ export default defineConfig({
       RateLimiting__Auth: "1000",
       RateLimiting__Write: "1000",
       RateLimiting__Standard: "5000",
+      // Keep the log readable: SQL statements would bury any real error.
+      "Logging__LogLevel__Microsoft.EntityFrameworkCore": "Warning",
     },
   },
 });

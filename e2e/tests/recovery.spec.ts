@@ -23,6 +23,8 @@ test("resetting a forgotten password works once and signs out other sessions", a
   const visitor = await other.newPage();
   await visitor.goto("/login");
   await visitor.getByRole("link", { name: "Forgot password?" }).click();
+  // Wait for the new page, or the email could land in the sign-in form as it unmounts.
+  await expect(visitor.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   await visitor.getByLabel("Email").fill(user.email);
   await visitor.getByRole("button", { name: "Send reset link" }).click();
   await expect(visitor.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
