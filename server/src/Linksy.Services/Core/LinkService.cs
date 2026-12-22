@@ -209,19 +209,7 @@ public class LinkService(ILinkRepository linkRepository,
 
     public async Task<ServiceResult> TrackClickAsync(Guid linkId, ClickData data)
     {
-        var click = new Click
-        {
-            Id = Guid.NewGuid(),
-            LinkId = linkId,
-            ClickedAt = DateTime.UtcNow,
-            IpAddress = data.IpAddress,
-            Referer = data.Referer,
-            UserAgent = data.UserAgent,
-            DeviceType = data.DeviceType,
-            Browser = data.Browser,
-            OperatingSystem = data.OperatingSystem,
-            VisitorId = data.VisitorId
-        };
+        var click = data.ToClick(linkId);
 
         await clickRepository.AddAsync(click);
         return ServiceResult.Ok();

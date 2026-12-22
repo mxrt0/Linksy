@@ -10,4 +10,5 @@ public class AuthResult
     public IEnumerable<string> Errors { get; set; } = Enumerable.Empty<string>();
     public string? UserId { get; set; }
     public string? Username { get; set; }
+    public string? SecurityStamp { get; set; }
 }

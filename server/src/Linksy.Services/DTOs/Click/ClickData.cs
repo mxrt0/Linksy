@@ -13,4 +13,18 @@ public class ClickData
     public string? Browser { get; set; }
     public string? OperatingSystem { get; set; }
     public string? VisitorId { get; set; }
+
+    public Linksy.Data.Models.Click ToClick(Guid linkId) => new()
+    {
+        Id = Guid.NewGuid(),
+        LinkId = linkId,
+        ClickedAt = DateTime.UtcNow,
+        IpAddress = IpAddress,
+        Referer = Referer,
+        UserAgent = UserAgent,
+        DeviceType = DeviceType,
+        Browser = Browser,
+        OperatingSystem = OperatingSystem,
+        VisitorId = VisitorId
+    };
 }

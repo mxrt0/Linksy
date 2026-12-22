@@ -527,3 +527,9 @@ TODOs.md
 .eslintcache
 # Built client served by the API
 server/src/Linksy.Api/wwwroot/
+
+# Browser tests
+client/dist-e2e/
+e2e/.emails/
+e2e/playwright-report/
+e2e/test-results/

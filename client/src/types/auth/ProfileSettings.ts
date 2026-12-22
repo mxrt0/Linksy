@@ -2,6 +2,7 @@ export interface ProfileSettings {
   displayName: string;
   userName?: string | null;
   email?: string | null;
+  emailConfirmed?: boolean;
   defaultAnalyticsRange: number;
   weeklySummaryEnabled: boolean;
   expiryReminderEnabled: boolean;

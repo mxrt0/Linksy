@@ -37,6 +37,7 @@ export function AccountSettingsPage() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmState, setConfirmState] = useState<"idle" | "sending" | "sent">("idle");
 
   useEffect(() => {
     let cancelled = false;
@@ -137,6 +138,18 @@ export function AccountSettingsPage() {
     }
   };
 
+  const handleResendConfirmation = async () => {
+    setConfirmState("sending");
+    try {
+      await accountService.resendConfirmation();
+      setConfirmState("sent");
+      showToast("Confirmation email sent", "success");
+    } catch (err: unknown) {
+      setConfirmState("idle");
+      showToast(collectErrors(err, []).general[0] ?? "The email could not be sent", "error");
+    }
+  };
+
   const closeDeleteDialog = () => {
     if (isDeleting) return;
     setDeleteOpen(false);
@@ -223,12 +236,35 @@ export function AccountSettingsPage() {
             </div>
 
             <div className="mb-5">
-              <label className="mb-2 block text-[11px] uppercase tracking-widest text-gray-500 dark:text-white/35">
-                Email
-              </label>
-              <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-white/70">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label className="block text-[11px] uppercase tracking-widest text-gray-500 dark:text-white/35">
+                  Email
+                </label>
+                {profile && (
+                  profile.emailConfirmed ? (
+                    <span className="rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-[10px] font-medium text-green-600 dark:text-green-400">
+                      Confirmed
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                      Unconfirmed
+                    </span>
+                  )
+                )}
+              </div>
+              <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-white/70 break-all">
                 {profile?.email ?? "—"}
               </div>
+              {profile && !profile.emailConfirmed && (
+                <button
+                  type="button"
+                  onClick={handleResendConfirmation}
+                  disabled={confirmState !== "idle"}
+                  className="mt-2 cursor-pointer text-xs font-medium text-indigo-600 hover:text-indigo-500 disabled:cursor-default disabled:opacity-60 dark:text-indigo-400"
+                >
+                  {confirmState === "sending" ? "Sending..." : confirmState === "sent" ? "Confirmation email sent" : "Resend confirmation email"}
+                </button>
+              )}
             </div>
 
             <div>

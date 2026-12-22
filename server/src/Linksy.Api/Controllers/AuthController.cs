@@ -35,7 +35,7 @@ public class AuthController(
         if (!result.Succeeded)
             return BadRequest(result.Errors);
 
-        var newJwt = jwtService.GenerateToken(result.UserId!, result.Username!);
+        var newJwt = jwtService.GenerateToken(result.UserId!, result.Username!, result.SecurityStamp);
 
         Response.Cookies.Append("jwt", newJwt, new CookieOptions
         {
@@ -60,7 +60,7 @@ public class AuthController(
         if (!result.Succeeded)
             return BadRequest(result.Errors);
 
-        var newJwt = jwtService.GenerateToken(result.UserId!, request.Username);
+        var newJwt = jwtService.GenerateToken(result.UserId!, request.Username, result.SecurityStamp);
 
         Response.Cookies.Append("jwt", newJwt, new CookieOptions
         {
@@ -75,6 +75,37 @@ public class AuthController(
         {
             Username = request.Username
         });
+    }
+
+    [HttpGet("options")]
+    public ActionResult Options() => Ok(new { emailEnabled = authService.EmailEnabled });
+
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<ActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+    {
+        var result = await authService.SendPasswordResetAsync(request.Email);
+
+        if (!result.Success)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, result);
+
+        return Ok(new { message = "If that address has a Linksy account, a reset link is on its way." });
+    }
+
+    [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<ActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        var result = await authService.ResetPasswordAsync(request);
+        return result.Success ? NoContent() : BadRequest(result);
+    }
+
+    [HttpPost("confirm-email")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<ActionResult> ConfirmEmail([FromBody] ConfirmEmailRequest request)
+    {
+        var result = await authService.ConfirmEmailAsync(request);
+        return result.Success ? NoContent() : BadRequest(result);
     }
 
     [HttpPost("logout")]

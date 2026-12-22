@@ -102,8 +102,9 @@ export function RegisterPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
 
           <div>
-            <label className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Username</label>
+            <label htmlFor="register-username" className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Username</label>
             <input
+              id="register-username"
               type="text"
               autoComplete="off"
               value={form.username}
@@ -113,8 +114,9 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Email</label>
+            <label htmlFor="register-email" className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Email</label>
             <input
+              id="register-email"
               type="email"
               placeholder="martin@example.com"
               value={form.email}
@@ -124,8 +126,9 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Password</label>
+            <label htmlFor="register-password" className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Password</label>
             <input
+              id="register-password"
               type="password"
               placeholder="••••••••"
               value={form.password}
@@ -135,8 +138,9 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Confirm password</label>
+            <label htmlFor="register-confirm" className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">Confirm password</label>
             <input
+              id="register-confirm"
               type="password"
               placeholder="••••••••"
               value={form.confirmPassword}

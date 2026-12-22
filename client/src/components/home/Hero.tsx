@@ -53,10 +53,10 @@ export function Hero() {
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#111118]">
             <div className="flex items-center justify-between gap-4 rounded-3xl bg-slate-50 p-5 dark:bg-white/5">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3em] text-indigo-500">Live preview</p>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Your dashboard in action</p>
+                <p className="text-[11px] uppercase tracking-[0.3em] text-indigo-500">Example dashboard</p>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">What your dashboard looks like</p>
               </div>
-              <div className="rounded-2xl bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-700">Beta</div>
+              <div className="rounded-2xl bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">Sample data</div>
             </div>
 
             <div className="mt-4 space-y-3">
@@ -66,7 +66,6 @@ export function Hero() {
                     <p className="text-sm text-slate-500 dark:text-slate-400">Links created</p>
                     <p className="mt-2 text-2xl font-semibold text-slate-950 dark:text-white">1,248</p>
                   </div>
-                  <div className="text-sm text-indigo-600">+18%</div>
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">

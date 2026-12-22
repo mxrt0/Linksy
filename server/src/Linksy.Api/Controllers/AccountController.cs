@@ -9,8 +9,29 @@ namespace Linksy.Api.Controllers;
 
 [Authorize]
 [EnableRateLimiting(RateLimitPolicies.Standard)]
-public class AccountController(IAccountService accountService) : BaseController
+public class AccountController(IAccountService accountService, IAuthService authService) : BaseController
 {
+    [HttpPost("resend-confirmation")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<ActionResult> ResendConfirmation()
+    {
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await authService.ResendConfirmationAsync(userId);
+        if (!result.Success)
+        {
+            return result.Error == Linksy.Services.Core.AuthService.EmailUnavailable
+                ? StatusCode(StatusCodes.Status503ServiceUnavailable, result)
+                : BadRequest(result);
+        }
+
+        return NoContent();
+    }
+
     [HttpGet("profile")]
     public async Task<ActionResult<ProfileDto>> GetProfile()
     {

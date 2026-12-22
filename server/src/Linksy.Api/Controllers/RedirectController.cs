@@ -17,7 +17,7 @@ namespace Linksy.Api.Controllers;
 [AllowAnonymous]
 [Route("r")]
 [EnableRateLimiting(RateLimitPolicies.Standard)]
-public class RedirectController(ILinkService linkService, IConfiguration config, VisitorHashKey visitorHashKey) : BaseController
+public class RedirectController(ILinkService linkService, IClickRecorder clickRecorder, IConfiguration config, VisitorHashKey visitorHashKey) : BaseController
 {
     private static readonly Parser UserAgentParser = Parser.GetDefault();
 
@@ -120,7 +120,7 @@ public class RedirectController(ILinkService linkService, IConfiguration config,
             OperatingSystem = client.OS.Family
         };
 
-        await linkService.TrackClickAsync(linkId, clickData);
+        await clickRecorder.RecordAsync(linkId, clickData);
 
         return Redirect(originalUrl);
     }

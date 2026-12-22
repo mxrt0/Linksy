@@ -11,6 +11,7 @@ public class ProfileDto
     public string DisplayName { get; set; } = null!;                     
     public string? UserName { get; set; }
     public string? Email { get; init; }
+    public bool EmailConfirmed { get; init; }
     public AnalyticsRange DefaultAnalyticsRange { get; set; } = AnalyticsRange.ThirtyDays;
     public bool WeeklySummaryEnabled { get; set; }
     public bool ExpiryReminderEnabled { get; set; }

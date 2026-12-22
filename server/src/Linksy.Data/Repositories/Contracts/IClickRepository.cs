@@ -9,6 +9,7 @@ namespace Linksy.Data.Repositories.Contracts;
 public interface IClickRepository
 {
     Task AddAsync(Click click);
+    Task AddRangeAsync(IReadOnlyCollection<Click> clicks, CancellationToken cancellationToken = default);
     int GetLinkClickCount(Guid linkId);
     Task<Dictionary<Guid, int>> GetClickCountsAsync(IEnumerable<Guid> linkIds);
     IQueryable<Click> GetByLinkId(Guid linkId);

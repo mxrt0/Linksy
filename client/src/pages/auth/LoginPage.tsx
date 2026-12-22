@@ -82,11 +82,13 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
 
           <div>
-            <label className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">
+            <label htmlFor="login-email" className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">
               Email
             </label>
             <input
+              id="login-email"
               type="email"
+              autoComplete="email"
               placeholder="john@example.com"
               value={form.email}
               onChange={(e) =>
@@ -97,11 +99,18 @@ export function LoginPage() {
           </div>
 
           <div>
-            <label className="block text-white/50 text-xs uppercase tracking-wider mb-1.5">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="login-password" className="block text-white/50 text-xs uppercase tracking-wider">
+                Password
+              </label>
+              <Link to="/forgot-password" className="text-xs text-indigo-400 hover:text-indigo-300 transition">
+                Forgot password?
+              </Link>
+            </div>
             <input
+              id="login-password"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={form.password}
               onChange={(e) =>

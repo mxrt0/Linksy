@@ -88,9 +88,21 @@ async function deleteAccount(password: string): Promise<void> {
   }
 }
 
+async function resendConfirmation(): Promise<void> {
+  const res = await apiFetch("/api/account/resend-confirmation", { method: "POST" });
+
+  if (!res.ok) {
+    const fallback = res.status === 429
+      ? "Too many attempts. Please wait a minute and try again."
+      : "The confirmation email could not be sent.";
+    throw new ApiError("Failed to resend confirmation", await readApiErrors(res, fallback));
+  }
+}
+
 export const accountService = {
   getProfile,
   updateProfile,
   changePassword,
-  deleteAccount
+  deleteAccount,
+  resendConfirmation
 };

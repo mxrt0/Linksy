@@ -1,4 +1,7 @@
 using Linksy.Data;
+using Linksy.Services.Core;
+using Linksy.Services.Core.Contracts;
+using Linksy.Services.Email;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -16,8 +19,14 @@ public sealed class LinksyFactory : WebApplicationFactory<Program>
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private int _clientCounter;
 
-    public LinksyFactory()
+    public RecordingEmailSender Emails { get; } = new();
+
+    private readonly bool _queuedClicks;
+
+    /// <param name="queuedClicks">Use the real background click queue. Off by default so click counts are exact immediately.</param>
+    public LinksyFactory(bool queuedClicks = false)
     {
+        _queuedClicks = queuedClicks;
         _connection.Open();
     }
 
@@ -43,6 +52,18 @@ public sealed class LinksyFactory : WebApplicationFactory<Program>
             }
 
             services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
+
+            
+
+            services.RemoveAll<IEmailSender>();
+
+            services.AddSingleton<IEmailSender>(Emails);
+
+            if (!_queuedClicks)
+            {
+                services.RemoveAll<IClickRecorder>();
+                services.AddScoped<IClickRecorder, ImmediateClickRecorder>();
+            }
         });
     }
 

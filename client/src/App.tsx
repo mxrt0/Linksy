@@ -12,6 +12,9 @@ import { LinkExpiredPage } from './pages/links/LinkExpiredPage'
 import { LinkNotFoundPage } from './pages/links/LinkNotFoundPage'
 import { HomePage } from './pages/HomePage'
 import { AccountSettingsPage } from './pages/account/AccountSettingsPage'
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
+import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 function App() {
@@ -24,6 +27,9 @@ function App() {
 
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/confirm-email" element={<ConfirmEmailPage />} />
 
         <Route path="/r/:code/auth" element={<LinkPasswordPage />} />
       

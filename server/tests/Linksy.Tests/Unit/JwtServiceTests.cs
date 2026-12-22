@@ -29,7 +29,7 @@ public class JwtServiceTests
     [Test]
     public void GenerateToken_CarriesTheUserIdAndUsername()
     {
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(CreateService().GenerateToken("user-123", "martin"));
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(CreateService().GenerateToken("user-123", "martin", "stamp-1"));
 
         Assert.That(token.Subject, Is.EqualTo("user-123"));
         Assert.That(token.Claims.Single(c => c.Type == JwtRegisteredClaimNames.UniqueName).Value, Is.EqualTo("martin"));
@@ -40,7 +40,7 @@ public class JwtServiceTests
     [Test]
     public void GenerateToken_ExpiresAfterTheConfiguredMinutes()
     {
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(CreateService("15").GenerateToken("u", "n"));
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(CreateService("15").GenerateToken("u", "n", "stamp-1"));
 
         Assert.That(token.ValidTo, Is.EqualTo(DateTime.UtcNow.AddMinutes(15)).Within(TimeSpan.FromSeconds(30)));
     }
@@ -48,7 +48,7 @@ public class JwtServiceTests
     [Test]
     public void GenerateToken_ProducesATokenThatValidatesWithTheSameKey_AndOnlyThatKey()
     {
-        var jwt = CreateService().GenerateToken("user-123", "martin");
+        var jwt = CreateService().GenerateToken("user-123", "martin", "stamp-1");
 
         TokenValidationParameters Parameters(string key) => new()
         {
@@ -62,5 +62,13 @@ public class JwtServiceTests
         Assert.DoesNotThrow(() => handler.ValidateToken(jwt, Parameters(Key), out _));
         Assert.Throws<SecurityTokenSignatureKeyNotFoundException>(
             () => handler.ValidateToken(jwt, Parameters("a-completely-different-signing-key-9876543210"), out _));
+    }
+
+    [Test]
+    public void GenerateToken_CarriesTheSecurityStamp_SoOldSessionsCanBeRejected()
+    {
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(CreateService().GenerateToken("user-123", "martin", "stamp-1"));
+
+        Assert.That(token.Claims.Single(c => c.Type == JwtService.SecurityStampClaim).Value, Is.EqualTo("stamp-1"));
     }
 }

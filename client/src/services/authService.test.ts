@@ -96,3 +96,59 @@ describe("authService", () => {
     });
   });
 });
+
+describe("authService account recovery", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reports email as unavailable when the options request fails", async () => {
+    fetchMock.mockResolvedValue(new Response("", { status: 500 }));
+
+    expect(await authService.getOptions()).toEqual({ emailEnabled: false });
+  });
+
+  it("posts the email for a reset link", async () => {
+    fetchMock.mockResolvedValue(respond({ message: "ok" }));
+
+    await authService.forgotPassword("m@example.test");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/auth/forgot-password");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ email: "m@example.test" });
+  });
+
+  it("explains when email isn't set up", async () => {
+    fetchMock.mockResolvedValue(respond({ success: false, error: "Email isn't set up on this site yet, so this can't be sent." }, 503));
+
+    const error = await failureOf(authService.forgotPassword("m@example.test"));
+
+    expect(error.errors).toEqual(["Email isn't set up on this site yet, so this can't be sent."]);
+  });
+
+  it("surfaces password rules from a reset as field errors", async () => {
+    fetchMock.mockResolvedValue(respond({ success: false, error: "Too short", suggestions: ["newpassword:Passwords must be at least 8 characters."] }, 400));
+
+    const error = await failureOf(authService.resetPassword({ userId: "u", token: "t", newPassword: "abc" }));
+
+    expect(error.errors).toEqual(["newpassword:Passwords must be at least 8 characters."]);
+  });
+
+  it("sends the user id and token to confirm an email", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await authService.confirmEmail({ userId: "u-1", token: "abc_-" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/auth/confirm-email");
+    expect(JSON.parse(init.body)).toEqual({ userId: "u-1", token: "abc_-" });
+  });
+});

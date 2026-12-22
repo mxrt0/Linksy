@@ -73,3 +73,34 @@ describe("accountService.deleteAccount", () => {
     expect(error.errors[0]).toMatch(/Too many attempts/);
   });
 });
+
+describe("accountService.resendConfirmation", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("posts to the resend endpoint", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await accountService.resendConfirmation();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/account/resend-confirmation");
+    expect(init.method).toBe("POST");
+  });
+
+  it("passes on the server's reason", async () => {
+    fetchMock.mockResolvedValue(respond({ success: false, error: "Your email address is already confirmed." }, 400));
+
+    const error = await failureOf(accountService.resendConfirmation());
+
+    expect(error.errors).toEqual(["Your email address is already confirmed."]);
+  });
+});

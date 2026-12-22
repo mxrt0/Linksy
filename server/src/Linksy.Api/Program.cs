@@ -1,4 +1,5 @@
 using Linksy.Api;
+using Linksy.Api.Background;
 using Linksy.Api.Converters;
 using Linksy.Common.Utilities;
 using System.Threading.RateLimiting;
@@ -8,6 +9,7 @@ using Linksy.Data.Repositories;
 using Linksy.Data.Repositories.Contracts;
 using Linksy.Services.Core;
 using Linksy.Services.Core.Contracts;
+using Linksy.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -64,6 +66,33 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
   .AddEntityFrameworkStores<ApplicationDbContext>()
   .AddDefaultTokenProviders();
 
+// Password reset and email confirmation links are single-use and short-lived.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = TimeSpan.FromHours(2));
+
+// Email: Resend when a key is configured, a pickup folder for development and browser tests,
+// otherwise disabled (the client then explains that reset isn't available).
+var emailSettings = builder.Configuration.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings();
+builder.Services.AddSingleton(emailSettings);
+
+if (emailSettings.UsesResend)
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
+else if (emailSettings.UsesPickupDirectory)
+    builder.Services.AddSingleton<IEmailSender>(new PickupDirectoryEmailSender(emailSettings.PickupDirectory!));
+else
+    builder.Services.AddSingleton<IEmailSender, DisabledEmailSender>();
+
+// Links in emails must point at a fixed, configured address. Taking it from the request would let a
+// forged Host header send someone a reset link to another site.
+var publicUrl = builder.Configuration["App:PublicUrl"];
+if (string.IsNullOrWhiteSpace(publicUrl)) publicUrl = builder.Configuration["Cors:AllowedOrigin"];
+
+if ((emailSettings.UsesResend || emailSettings.UsesPickupDirectory) && string.IsNullOrWhiteSpace(publicUrl))
+    throw new InvalidOperationException(
+        "Email is configured but App:PublicUrl is not. Set it to the site address (for example https://linksy.example.com) so emailed links point there.");
+
+builder.Services.AddSingleton(new AppLinks(string.IsNullOrWhiteSpace(publicUrl) ? "http://localhost:5173" : publicUrl));
+
 builder.Services.AddScoped<ILinkRepository, LinkRepository>();
 builder.Services.AddScoped<IClickRepository, ClickRepository>();    
 
@@ -73,6 +102,12 @@ builder.Services.AddScoped<IAliasService, AliasService>();
 builder.Services.AddScoped<ILinkService, LinkService>();    
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+
+// Clicks go through an in-memory queue so a redirect never waits on the database.
+builder.Services.AddSingleton(new ClickQueue());
+builder.Services.AddSingleton(new ClickWriterOptions());
+builder.Services.AddSingleton<IClickRecorder, QueuedClickRecorder>();
+builder.Services.AddHostedService<ClickWriter>();
 
 builder.Services.AddSingleton(sp =>
 {
@@ -144,6 +179,26 @@ builder.Services.AddAuthentication(options =>
                 context.Token = context.Request.Cookies["jwt"];
             }
             return Task.CompletedTask;
+        },
+
+        // A token is only valid while the account's security stamp is unchanged, so a
+        // password change or reset (or deleting the account) ends every existing session.
+        OnTokenValidated = async context =>
+        {
+            var userId = context.Principal?.FindFirst("sub")?.Value;
+            var stamp = context.Principal?.FindFirst(JwtService.SecurityStampClaim)?.Value;
+
+            if (userId is null || stamp is null)
+            {
+                context.Fail("Session expired.");
+                return;
+            }
+
+            var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await users.FindByIdAsync(userId);
+
+            if (user is null || !string.Equals(user.SecurityStamp, stamp, StringComparison.Ordinal))
+                context.Fail("Session expired.");
         }
     };
 
@@ -175,9 +230,12 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
-    AddPerClientPolicy(RateLimitPolicies.Auth, 10);
-    AddPerClientPolicy(RateLimitPolicies.Write, 30);
-    AddPerClientPolicy(RateLimitPolicies.Standard, 120);
+    // Requests per minute per client address. Only the browser tests raise these, since all
+    // of their traffic comes from one address.
+    var limits = builder.Configuration.GetSection("RateLimiting");
+    AddPerClientPolicy(RateLimitPolicies.Auth, limits.GetValue("Auth", 10));
+    AddPerClientPolicy(RateLimitPolicies.Write, limits.GetValue("Write", 30));
+    AddPerClientPolicy(RateLimitPolicies.Standard, limits.GetValue("Standard", 120));
 });
 
 builder.Services

@@ -1,6 +1,9 @@
 using Linksy.Data.Models;
 using Linksy.Services.Core;
 using Linksy.Services.DTOs.Auth;
+using Linksy.Services.Email;
+using Linksy.Tests.Support;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.AspNetCore.Identity;
 using Moq;
 
@@ -17,7 +20,7 @@ public class AuthServiceTests
     {
         _users = new Mock<UserManager<ApplicationUser>>(
             Mock.Of<IUserStore<ApplicationUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
-        _service = new AuthService(_users.Object);
+        _service = new AuthService(_users.Object, new RecordingEmailSender { IsEnabled = false }, new AppLinks("https://linksy.test"), NullLogger<AuthService>.Instance);
     }
 
     [Test]

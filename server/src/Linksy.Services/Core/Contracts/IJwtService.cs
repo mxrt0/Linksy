@@ -6,5 +6,5 @@ namespace Linksy.Services.Core.Contracts;
 
 public interface IJwtService
 {
-    string GenerateToken(string userId, string username);
+    string GenerateToken(string userId, string username, string? securityStamp);
 }

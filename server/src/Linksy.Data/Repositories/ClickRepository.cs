@@ -16,6 +16,12 @@ public class ClickRepository(ApplicationDbContext context) : IClickRepository
         await context.SaveChangesAsync();
     }
 
+    public async Task AddRangeAsync(IReadOnlyCollection<Click> clicks, CancellationToken cancellationToken = default)
+    {
+        context.Clicks.AddRange(clicks);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<bool> AnyAsync(Expression<Func<Click, bool>> predicate)
     {
         return await context.Clicks.AnyAsync(predicate);
